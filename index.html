@@ -47,6 +47,15 @@
         /* ---- Create Your Own Design: pictures on the print area ---- */
         .design-layer { position: absolute; cursor: move; touch-action: none; }
         .design-layer.sel { outline: 2px solid #4f46e5; }
+        .dl-menu-btn { position: absolute; top: 14px; right: 14px; width: 26px; height: 26px; border-radius: 50%; background: #fff; border: 1px solid rgba(0,0,0,.18); box-shadow: 0 1px 5px rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 6; touch-action: none; padding: 0; }
+        .dl-menu-btn:hover, .dl-menu-btn.open { background: #fff1f2; border-color: #e11d48; }
+        @media (pointer: coarse) { .dl-menu-btn { width: 32px; height: 32px; top: 18px; right: 18px; } }
+        #designMenu { position: fixed; z-index: 95; min-width: 14rem; max-height: 80vh; overflow-y: auto; background: #fff; border: 1px solid #e5e7eb; border-radius: 14px; box-shadow: 0 12px 32px rgba(0,0,0,.25); padding: 6px; }
+        #designMenu button { display: flex; width: 100%; align-items: center; gap: .6rem; text-align: left; padding: .55rem .75rem; border-radius: 9px; font-size: .8rem; font-weight: 700; color: #1f2937; }
+        #designMenu button:hover { background: #f3f4f6; }
+        #designMenu button.danger { color: #b91c1c; }
+        #designMenu button.danger:hover { background: #fef2f2; }
+        #designMenu hr { border: 0; border-top: 1px solid #f3f4f6; margin: 4px 6px; }
         .dl-handle { position: absolute; width: 18px; height: 18px; background: #4f46e5; border: 3px solid #fff; border-radius: 50%; box-shadow: 0 1px 4px rgba(0,0,0,.4); touch-action: none; z-index: 5; }
         @media (pointer: coarse) { .dl-handle { width: 28px; height: 28px; } }
         #designStage.cropping { overflow: hidden; }
@@ -133,7 +142,15 @@
         </section>
         <!--DESIGNPROMO-END-->
         <div id="productsContainer" class="space-y-20 lg:space-y-28"></div>
-    </main>
+        <section id="shopCatalog" class="hidden mt-16 lg:mt-24 mb-14 lg:mb-20" style="scroll-margin-top:96px">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-5">
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight">Shop</h2>
+                <input id="shopSearch" type="search" autocomplete="off" placeholder="🔍 Search products..." oninput="shopSearchInput(this.value)" class="w-full sm:w-80 px-4 py-3 rounded-2xl border border-gray-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-gray-300">
+            </div>
+            <div id="shopCats" class="flex flex-wrap gap-2 mb-6"></div>
+            <div id="shopGrid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6"></div>
+        </section>
+            </main>
 
     <!-- Statement / Mission Details Section - Israeli Blue & White Flag Theme -->
     <section class="py-24 relative overflow-hidden bg-gradient-to-b from-blue-900 via-blue-800 to-blue-900 text-white">
@@ -604,11 +621,12 @@
             <div>
                 <div id="designStage" class="relative w-full bg-white border-2 border-gray-900 select-none" style="aspect-ratio: 995 / 475; touch-action: none;">
                     <div id="designLayers" class="absolute inset-0"></div>
-                    <div id="designGuides" class="absolute inset-0 pointer-events-none"></div>
+                    <div id="designGuides" class="absolute inset-0 pointer-events-none" style="z-index:30"></div>
+                    <div id="designSnap" class="absolute inset-0 pointer-events-none overflow-hidden" style="z-index:40;container-type:size"></div>
                     <div id="designEmptyHint" class="absolute inset-0 flex items-center justify-center pointer-events-none text-sm font-bold text-gray-300">Upload a picture to start</div>
                 </div>
                 <div id="designDiagrams" class="relative w-full mt-3" style="height:84px"></div>
-                <p class="text-[11px] text-gray-500 mt-1">The dark bands at the top and bottom are <b>not printed</b>, so pictures stay inside the dashed area. The three dotted lines show the middle of the front of the mug when the handle is on the left, at the back, or on the right.</p>
+                
             </div>
 
             <div id="designLayerBar" class="hidden p-4 bg-white border border-gray-200 rounded-2xl flex flex-wrap items-center gap-3">
@@ -621,7 +639,10 @@
                 <button onclick="openCrop()" class="px-3 py-2 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold">✂️ Crop</button>
                 <span class="hidden sm:block w-px h-6 bg-gray-200"></span>
                 <button onclick="designerCenterLayer()" class="px-3 py-2 rounded-lg bg-gray-100 hover:bg-gray-200 text-xs font-bold">Center</button>
-                <button onclick="designerFitLayer()" class="px-3 py-2 rounded-lg bg-gray-100 hover:bg-gray-200 text-xs font-bold">Fit to print area</button>
+                <button onclick="designerFitLayer()" class="px-3 py-2 rounded-lg bg-gray-100 hover:bg-gray-200 text-xs font-bold" title="As big as possible inside the safe (dashed) print area">Fit to print area</button>
+                <button onclick="designerFillCanvas()" class="px-3 py-2 rounded-lg bg-gray-100 hover:bg-gray-200 text-xs font-bold" title="As big as allowed on the whole design surface (up to half way into the danger zone)">Fit to whole canvas</button>
+                <button onclick="designerOriginalSize()" class="px-3 py-2 rounded-lg bg-gray-100 hover:bg-gray-200 text-xs font-bold" title="Back to the size the picture had when you added it">Original size</button>
+                <button onclick="designerDuplicateLayer()" class="px-3 py-2 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold" title="Make a copy of this picture (Ctrl/Cmd + D)">⧉ Duplicate</button>
                 <button onclick="designerLayerOrder(1)" class="px-3 py-2 rounded-lg bg-gray-100 hover:bg-gray-200 text-xs font-bold">Bring forward</button>
                 <button onclick="designerLayerOrder(-1)" class="px-3 py-2 rounded-lg bg-gray-100 hover:bg-gray-200 text-xs font-bold">Send back</button>
                 <button onclick="designerDeleteLayer()" class="px-3 py-2 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 text-xs font-bold">Delete</button>
@@ -643,15 +664,9 @@
             <div class="p-5 sm:p-6 bg-white border border-gray-200 rounded-3xl space-y-5">
                 <div class="space-y-2">
                     <p class="text-sm font-bold text-gray-900">Mug size</p>
-                    <div id="designSizeBtns" class="flex flex-wrap gap-3"></div>
-                </div>
-                <div class="space-y-2">
-                    <p class="text-sm font-bold text-gray-900">Mug color</p>
-                    <div id="designColorBtns" class="flex flex-wrap gap-3"></div>
-                </div>
-                <p id="designPriceText" class="text-xs text-gray-500"></p>
-                <p id="designPromoNote" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs font-bold text-amber-900"></p>
-                <div class="flex flex-wrap items-center gap-3">
+                    <div class="flex flex-wrap items-center gap-x-6 gap-y-3">
+                        <div id="designSizeBtns" class="flex flex-wrap gap-3"></div>
+                        <div id="designActionRow" class="flex flex-wrap items-center gap-3">
                     <div class="flex items-center gap-2 bg-gray-100 rounded-2xl px-2 py-1">
                         <button onclick="designerChangeQty(-1)" class="w-9 h-9 rounded-xl bg-white font-extrabold text-lg shadow-sm" aria-label="Fewer">−</button>
                         <span id="designQty" class="w-8 text-center font-extrabold">1</span>
@@ -660,7 +675,15 @@
                     <button onclick="openDesignPreview()" class="px-6 py-3 rounded-2xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-sm font-bold">👁️ Preview my mug</button>
                     <button id="designAddBtn" onclick="designerAddToCart()" class="px-6 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-md">Add to Cart - <span id="designAddPrice">$0.00</span></button>
                     <button onclick="designerGoToCheckout()" class="px-6 py-3 rounded-2xl bg-white border border-gray-300 hover:bg-gray-100 text-sm font-bold text-gray-800">Go to checkout</button>
+                        </div>
+                    </div>
                 </div>
+                <div class="space-y-2">
+                    <p class="text-sm font-bold text-gray-900">Mug color</p>
+                    <div id="designColorBtns" class="flex flex-wrap gap-3"></div>
+                </div>
+                <p id="designPriceText" class="text-xs text-gray-500"></p>
+                <p id="designPromoNote" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs font-bold text-amber-900"></p>
                 <p class="text-[11px] text-gray-500">You can add the same design in several colors and sizes: pick a color and size, click Add to Cart, then pick another. After you pay, your design file is sent to us and we make your mug.</p>
             </div>
         </main>
@@ -771,6 +794,7 @@
                     <div id="mugFinderList" class="hidden absolute z-40 left-0 top-full mt-1 w-80 max-h-80 overflow-y-auto bg-white border border-gray-200 rounded-xl shadow-xl py-1"></div>
                 </div>
                 <span id="mugTabButtons" class="hidden"></span>
+                <button onclick="switchAdminTab('shopTab')" id="btnTabShop" class="px-4 py-2 rounded-xl font-bold text-sm bg-gray-100 text-gray-700 hover:bg-gray-200 transition-all">🛍️ Shop Products</button>
                 <button onclick="switchAdminTab('addMugTab')" id="btnTabAddMug" class="px-4 py-2 rounded-xl font-bold text-sm bg-gray-100 text-gray-700 hover:bg-gray-200 transition-all">➕ Add Mug</button>
                 <button onclick="switchAdminTab('showcaseTab')" id="btnTabShowcase" class="px-4 py-2 rounded-xl font-bold text-sm bg-gray-100 text-gray-700 hover:bg-gray-200 transition-all">🖼️ Showcase</button>
                 <button onclick="switchAdminTab('designTab')" id="btnTabDesign" class="px-4 py-2 rounded-xl font-bold text-sm bg-gray-100 text-gray-700 hover:bg-gray-200 transition-all">🎨 Custom Design</button>
@@ -820,7 +844,7 @@
                 </div>
                 <div class="space-y-4">
                     <h3 class="text-lg font-bold text-gray-900">Shipping Destinations & Rates</h3>
-                    <div class="p-5 bg-amber-50/70 rounded-2xl border border-amber-300 space-y-3">
+                    <div class="hidden p-5 bg-amber-50/70 rounded-2xl border border-amber-300 space-y-3">
                         <h4 class="text-base font-extrabold text-amber-900">⭐ White Mugs Offer</h4>
                         <div class="flex flex-wrap items-end gap-4">
                             <label class="text-xs font-bold text-gray-800 block">Discount (%) for 2+ white mugs
@@ -907,6 +931,15 @@
                     <p class="font-extrabold">Where do the design files go?</p>
                     <p>Only after a customer pays, the print file and the preview (both JPG) are uploaded to your Supabase storage. The order email and the order card in the Orders tab contain download links. Run the file <b>supabase_designs_setup.sql</b> once in the Supabase SQL Editor before using this feature.</p>
                 </div>
+            </div>
+
+            <!-- Tab: Shop products (apparel & more) + categories -->
+            <div id="shopTab" class="space-y-6 hidden">
+                <div>
+                    <h3 class="text-lg font-bold text-gray-900">🛍️ Shop products &amp; categories</h3>
+                    <p class="text-xs text-gray-500 mt-1">Add clothing and other products with sizes, colors and extras. Each size or color can make the price higher or lower. Customers browse by category and can search.</p>
+                </div>
+                <div id="shopAdminBody" class="space-y-6"></div>
             </div>
 
             <!-- Tab: Showcase (moving picture strip above the first mug) -->
@@ -1641,6 +1674,7 @@
             ensurePromo(st);
             ensureDesigner(st);
             ensureSizeOptions(st);
+            ensureShop(st);
             return st;
         }
 
@@ -1669,6 +1703,7 @@
             ensurePromo(base);
             ensureDesigner(base);
             ensureSizeOptions(base);
+            ensureShop(base);
             _baseState = base;
             return base;
         }
@@ -1697,6 +1732,7 @@
             ensurePromo(parsed);
             ensureDesigner(parsed);
             ensureSizeOptions(parsed);
+            ensureShop(parsed);
             return parsed;
         }
 
@@ -1712,6 +1748,524 @@
             }
             localStorage.setItem('anthem_store_state_v2', JSON.stringify(state));
             initStore();
+        }
+
+
+        // =====================================================================
+        // SHOP: apparel & other products (options with price changes, add-ons), categories and search
+        // storeState.shop = { categories: [{id,name}], products: [ {id,categoryId,name,desc,price,oldPrice,visible,images[],
+        //                      options:[{id,name,kind:'button'|'color',values:[{id,label,color,delta,soldOut,image}]}],
+        //                      addons:[{id,name,price,kind:'check'|'text',placeholder}] } ] }
+        // Price of one item = price + the price change of every chosen option value + every ticked add-on.
+        // =====================================================================
+        const SHOP_DEFAULT_CATS = [{ id: 'mugs', name: 'Mugs' }, { id: 'apparel', name: 'Apparel' }];
+        function shopId(prefix) { return prefix + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+        function shopNum(v, d) { const n = parseFloat(v); return isFinite(n) ? n : (d || 0); }
+        function shopMoney(n) { return '$' + Number(n).toFixed(2); }
+        function shopSigned(n) { n = Number(n) || 0; return n === 0 ? '' : (n > 0 ? '+' : '−') + '$' + Math.abs(n).toFixed(2); }
+
+        function ensureShop(st) {
+            const sh = (st.shop && typeof st.shop === 'object') ? st.shop : {};
+            let cats = (Array.isArray(sh.categories) ? sh.categories : []).filter(c => c && typeof c === 'object' && c.id && String(c.name || '').trim())
+                .map(c => ({ id: String(c.id), name: String(c.name).trim().slice(0, 40) }));
+            SHOP_DEFAULT_CATS.slice().reverse().forEach(d => { if (!cats.some(c => c.id === d.id)) cats.unshift({ id: d.id, name: d.name }); });
+            const seen = {};
+            cats = cats.filter(c => !seen[c.id] && (seen[c.id] = true));
+            const usedP = {};
+            const products = (Array.isArray(sh.products) ? sh.products : []).filter(p => p && typeof p === 'object').map(p => {
+                const q = {};
+                q.id = (typeof p.id === 'string' && p.id && !usedP[p.id]) ? p.id : shopId('s'); usedP[q.id] = true;
+                q.categoryId = cats.some(c => c.id === p.categoryId) ? p.categoryId : 'apparel';
+                q.name = String(p.name || '').trim().slice(0, 120) || 'Product';
+                q.desc = typeof p.desc === 'string' ? p.desc.slice(0, 3000) : '';
+                q.price = (typeof p.price === 'number' && p.price >= 0) ? p.price : 0;
+                q.oldPrice = typeof p.oldPrice === 'string' ? p.oldPrice : '';
+                q.visible = p.visible !== false;
+                q.images = (Array.isArray(p.images) ? p.images : []).filter(x => typeof x === 'string' && x).slice(0, 8);
+                q.options = (Array.isArray(p.options) ? p.options : []).filter(o => o && typeof o === 'object').map(o => ({
+                    id: String(o.id || shopId('o')), name: String(o.name || 'Option').trim().slice(0, 40) || 'Option',
+                    kind: o.kind === 'color' ? 'color' : 'button',
+                    values: (Array.isArray(o.values) ? o.values : []).filter(v => v && typeof v === 'object' && String(v.label || '').trim()).map(v => ({
+                        id: String(v.id || shopId('v')), label: String(v.label).trim().slice(0, 40), color: /^#[0-9a-fA-F]{6}$/.test(v.color || '') ? v.color : '#111111',
+                        delta: shopNum(v.delta, 0), soldOut: !!v.soldOut, image: typeof v.image === 'string' ? v.image : ''
+                    }))
+                })).filter(o => o.values.length > 0);
+                q.addons = (Array.isArray(p.addons) ? p.addons : []).filter(a => a && typeof a === 'object' && String(a.name || '').trim()).map(a => ({
+                    id: String(a.id || shopId('a')), name: String(a.name).trim().slice(0, 60), price: Math.max(0, shopNum(a.price, 0)),
+                    kind: a.kind === 'text' ? 'text' : 'check', placeholder: typeof a.placeholder === 'string' ? a.placeholder.slice(0, 60) : ''
+                }));
+                return q;
+            });
+            st.shop = { categories: cats, products: products };
+            return st;
+        }
+        function shopData() { if (!storeState.shop) ensureShop(storeState); return storeState.shop; }
+        function shopCatName(id) { const c = shopData().categories.find(x => x.id === id); return c ? c.name : ''; }
+        function shopProduct(id) { return shopData().products.find(p => p.id === id) || null; }
+
+        // price of one item for a selection: sel = { opts: {optionId: valueId}, addons: {addonId: true | 'text'} }
+        function shopUnitPrice(p, sel) {
+            let t = p.price;
+            p.options.forEach(o => { const v = o.values.find(x => x.id === (sel.opts || {})[o.id]); if (v) t += v.delta; });
+            p.addons.forEach(a => { const s = (sel.addons || {})[a.id]; if (s && (a.kind === 'check' || String(s).trim())) t += a.price; });
+            return Math.max(0, Math.round(t * 100) / 100);
+        }
+        function shopSelText(p, sel) {
+            const parts = [];
+            p.options.forEach(o => { const v = o.values.find(x => x.id === (sel.opts || {})[o.id]); if (v) parts.push(o.name + ': ' + v.label); });
+            p.addons.forEach(a => {
+                const s = (sel.addons || {})[a.id];
+                if (!s) return;
+                if (a.kind === 'text') { if (String(s).trim()) parts.push(a.name + ': "' + String(s).trim().slice(0, 60) + '"'); }
+                else parts.push('+ ' + a.name);
+            });
+            return parts.join(' · ');
+        }
+        function shopSelValid(p, sel) {
+            for (const o of p.options) { const v = o.values.find(x => x.id === (sel.opts || {})[o.id]); if (!v || v.soldOut) return false; }
+            return true;
+        }
+        function shopPriceFrom(p) {   // lowest price a customer can pay, and whether it varies
+            let lo = p.price, hi = p.price;
+            p.options.forEach(o => { const ds = o.values.filter(v => !v.soldOut).map(v => v.delta); if (ds.length) { lo += Math.min.apply(null, ds); hi += Math.max.apply(null, ds); } });
+            return { lo: Math.max(0, lo), hi: Math.max(0, hi) };
+        }
+        function shopMainImage(p, sel) {
+            if (sel) for (const o of p.options) { const v = o.values.find(x => x.id === (sel.opts || {})[o.id]); if (v && v.image) return v.image; }
+            return p.images[0] || '';
+        }
+        // used by the cart: keep a shop line up to date (price, name) and drop it when the product / option disappeared
+        function shopRefreshCartItem(it) {
+            const p = shopProduct(it.shopId);
+            if (!p || !p.visible || !it.sel || !shopSelValid(p, it.sel)) return false;
+            it.productId = 'shop:' + p.id; it.title = p.name; it.size = ''; it.sizeLabel = '';
+            it.variant = shopSelText(p, it.sel) || 'Standard';
+            it.price = shopUnitPrice(p, it.sel);
+            it.image = shopMainImage(p, it.sel) || it.image || '';
+            return true;
+        }
+
+        // ---------------- storefront ----------------
+        const shopUI = { cat: 'all', q: '' };
+        function shopMugCards() {   // the existing mugs / custom design, shown as cards in the "Mugs" category
+            const cards = [];
+            try {
+                const wrap = document.getElementById('productsContainer');
+                if (wrap && !wrap.classList.contains('hidden')) {
+                    orderedProductIndices().forEach(i => {
+                        const p = getProduct(i); if (!p || !p.visible) return;
+                        const v = p.variants && p.variants[0];
+                        const img = v ? (getVariantImages(v, '11')[0] || '') : '';
+                        cards.push({ cat: 'mugs', name: p.name, desc: p.desc || '', img: img, price: shopMoney(productPriceFor(p, '11')), act: "goToProduct('" + p.id + "')" });
+                    });
+                }
+                if (typeof designerEnabled === 'function' && designerEnabled()) {
+                    cards.push({ cat: 'mugs', name: 'Custom Design Mug', desc: 'Upload your pictures and design your own mug', img: 'mugs/white-11-right.jpg', price: 'From ' + shopMoney(designerPrice('11')), act: 'openDesigner()' });
+                }
+            } catch (e) { /* the shop works without the mug cards */ }
+            return cards;
+        }
+        function shopCards() {
+            const out = [];
+            shopMugCards().forEach(c => out.push(c));
+            shopData().products.filter(p => p.visible).forEach(p => {
+                const r = shopPriceFrom(p);
+                out.push({ cat: p.categoryId, name: p.name, desc: p.desc, img: p.images[0] || '', old: p.oldPrice, price: (r.hi > r.lo + 0.001 ? 'From ' : '') + shopMoney(r.lo), act: "openShopProduct('" + p.id + "')" });
+            });
+            return out;
+        }
+        function renderShop() {
+            const sec = document.getElementById('shopCatalog');
+            if (!sec) return;
+            const hasShop = shopData().products.some(p => p.visible);
+            sec.classList.toggle('hidden', !hasShop);
+            if (!hasShop) return;
+            const all = shopCards();
+            const catsWith = shopData().categories.filter(c => all.some(x => x.cat === c.id));
+            if (shopUI.cat !== 'all' && !catsWith.some(c => c.id === shopUI.cat)) shopUI.cat = 'all';
+            const pill = (id, name, n) => `<button type="button" onclick="shopPickCat('${id}')" class="px-4 py-2 rounded-full text-sm font-bold border transition-all ${shopUI.cat === id ? 'bg-gray-900 text-white border-gray-900' : 'bg-white text-gray-700 border-gray-300 hover:border-gray-500'}">${escapeHtml(name)} <span class="opacity-60 text-xs">${n}</span></button>`;
+            document.getElementById('shopCats').innerHTML = pill('all', 'All', all.length) + catsWith.map(c => pill(c.id, c.name, all.filter(x => x.cat === c.id).length)).join('');
+            const q = shopUI.q.trim().toLowerCase();
+            const list = all.filter(x => (shopUI.cat === 'all' || x.cat === shopUI.cat) &&
+                (!q || (x.name + ' ' + x.desc + ' ' + shopCatName(x.cat)).toLowerCase().indexOf(q) >= 0));
+            const grid = document.getElementById('shopGrid');
+            grid.innerHTML = list.length ? list.map(x => `
+                <button type="button" onclick="${x.act}" class="group text-left bg-white rounded-2xl border border-gray-200 hover:border-gray-400 hover:shadow-lg transition-all overflow-hidden flex flex-col">
+                    <div class="aspect-square bg-gray-100 overflow-hidden">${x.img ? `<img src="${escapeHtml(x.img)}" alt="${escapeHtml(x.name)}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">` : '<div class="w-full h-full flex items-center justify-center text-5xl">🛍️</div>'}</div>
+                    <div class="p-3 sm:p-4 space-y-1">
+                        <p class="text-[11px] font-extrabold uppercase tracking-wider text-gray-400">${escapeHtml(shopCatName(x.cat))}</p>
+                        <p class="text-sm font-bold text-gray-900 leading-snug">${escapeHtml(x.name)}</p>
+                        <p class="text-sm font-extrabold text-gray-900">${x.old ? `<span class="line-through text-gray-400 font-bold mr-1">${escapeHtml(x.old)}</span>` : ''}${escapeHtml(x.price)}</p>
+                    </div>
+                </button>`).join('') : '<p class="col-span-full text-center text-sm text-gray-500 py-10">No products found. Try another word or category.</p>';
+        }
+        function shopPickCat(id) { shopUI.cat = id; renderShop(); }
+        function shopSearchInput(v) { shopUI.q = v || ''; renderShop(); }
+
+        let shopModalState = null;
+        function openShopProduct(id) {
+            const p = shopProduct(id); if (!p) return;
+            const sel = { opts: {}, addons: {} };
+            p.options.forEach(o => { const av = o.values.filter(v => !v.soldOut); if (o.values.length === 1 && av.length === 1) sel.opts[o.id] = av[0].id; });
+            shopModalState = { id: id, sel: sel, img: 0 };
+            let m = document.getElementById('shopModal');
+            if (!m) {
+                m = document.createElement('div'); m.id = 'shopModal';
+                m.className = 'fixed inset-0 z-[80] bg-black/60 flex items-end sm:items-center justify-center p-0 sm:p-6';
+                m.addEventListener('click', e => { if (e.target === m) closeShopProduct(); });
+                document.body.appendChild(m);
+            }
+            m.classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+            renderShopModal();
+        }
+        function closeShopProduct() {
+            const m = document.getElementById('shopModal'); if (m) m.classList.add('hidden');
+            document.body.style.overflow = '';
+            shopModalState = null;
+        }
+        function shopPickOpt(oid, vid) { if (!shopModalState) return; shopModalState.sel.opts[oid] = vid; shopModalState.img = -1; renderShopModal(); }
+        function shopToggleAddon(aid, on) { if (!shopModalState) return; if (on) shopModalState.sel.addons[aid] = true; else delete shopModalState.sel.addons[aid]; renderShopModal(true); }
+        function shopAddonText(aid, v) { if (!shopModalState) return; if (String(v).trim()) shopModalState.sel.addons[aid] = v; else delete shopModalState.sel.addons[aid]; shopModalPriceOnly(); }
+        function shopModalPickImg(i) { if (!shopModalState) return; shopModalState.img = i; renderShopModal(true); }
+        function shopModalPriceOnly() {
+            const st = shopModalState, p = st && shopProduct(st.id); if (!p) return;
+            const el = document.getElementById('shopModalPrice'); if (el) el.textContent = shopMoney(shopUnitPrice(p, st.sel));
+        }
+        function renderShopModal(keepScroll) {
+            const st = shopModalState, m = document.getElementById('shopModal'), p = st && shopProduct(st.id);
+            if (!m || !p) return;
+            const imgs = p.images.slice();
+            const selImg = shopMainImage(p, st.sel);
+            let main = (st.img >= 0 && imgs[st.img]) ? imgs[st.img] : (selImg || imgs[0] || '');
+            const missing = p.options.filter(o => !o.values.some(v => v.id === st.sel.opts[o.id]));
+            const total = shopUnitPrice(p, st.sel);
+            const prevScroll = keepScroll ? (m.firstElementChild && m.firstElementChild.scrollTop) : 0;
+            m.innerHTML = `
+            <div class="bg-white w-full sm:max-w-4xl max-h-[94vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl shadow-2xl relative">
+                <button type="button" onclick="closeShopProduct()" aria-label="Close" class="absolute top-3 right-3 z-10 w-9 h-9 rounded-full bg-white/90 border border-gray-200 text-lg font-bold hover:bg-gray-100">✕</button>
+                <div class="grid sm:grid-cols-2 gap-6 p-5 sm:p-8">
+                    <div class="space-y-3">
+                        <div class="aspect-square rounded-2xl bg-gray-100 overflow-hidden">${main ? `<img src="${escapeHtml(main)}" alt="${escapeHtml(p.name)}" class="w-full h-full object-cover">` : '<div class="w-full h-full flex items-center justify-center text-6xl">🛍️</div>'}</div>
+                        ${imgs.length > 1 ? `<div class="flex gap-2 overflow-x-auto">${imgs.map((u, i) => `<button type="button" onclick="shopModalPickImg(${i})" class="shrink-0 w-16 h-16 rounded-xl overflow-hidden border-2 ${u === main ? 'border-gray-900' : 'border-transparent'}"><img src="${escapeHtml(u)}" alt="" class="w-full h-full object-cover"></button>`).join('')}</div>` : ''}
+                    </div>
+                    <div class="space-y-5">
+                        <div>
+                            <p class="text-[11px] font-extrabold uppercase tracking-wider text-gray-400">${escapeHtml(shopCatName(p.categoryId))}</p>
+                            <h3 class="text-2xl font-extrabold text-gray-900 leading-tight">${escapeHtml(p.name)}</h3>
+                            <p class="mt-1 text-2xl font-extrabold text-gray-900">${p.oldPrice ? `<span class="line-through text-gray-400 text-lg font-bold mr-2">${escapeHtml(p.oldPrice)}</span>` : ''}<span id="shopModalPrice">${shopMoney(total)}</span></p>
+                        </div>
+                        ${p.desc ? `<p class="text-sm text-gray-600 whitespace-pre-line">${escapeHtml(p.desc)}</p>` : ''}
+                        ${p.options.map(o => `
+                            <div>
+                                <p class="text-sm font-bold text-gray-900 mb-2">${escapeHtml(o.name)}${(() => { const v = o.values.find(x => x.id === st.sel.opts[o.id]); return v ? `<span class="font-medium text-gray-500"> — ${escapeHtml(v.label)}</span>` : ''; })()}</p>
+                                <div class="flex flex-wrap gap-2">${o.values.map(v => {
+                                    const on = st.sel.opts[o.id] === v.id, dis = v.soldOut;
+                                    if (o.kind === 'color') return `<button type="button" ${dis ? 'disabled' : ''} onclick="shopPickOpt('${o.id}','${v.id}')" title="${escapeHtml(v.label)}${dis ? ' (sold out)' : shopSigned(v.delta) ? ' (' + shopSigned(v.delta) + ')' : ''}" class="relative w-10 h-10 rounded-full border-2 ${on ? 'border-gray-900 ring-2 ring-offset-2 ring-gray-900' : 'border-gray-300'} ${dis ? 'opacity-30 cursor-not-allowed' : ''}" style="background:${escapeHtml(v.color)}">${dis ? '<span class="absolute inset-0 flex items-center justify-center text-gray-700 font-extrabold">✕</span>' : ''}</button>`;
+                                    return `<button type="button" ${dis ? 'disabled' : ''} onclick="shopPickOpt('${o.id}','${v.id}')" class="px-4 py-2 rounded-xl border-2 text-sm font-bold ${on ? 'border-gray-900 bg-gray-900 text-white' : 'border-gray-300 bg-white text-gray-800 hover:border-gray-500'} ${dis ? 'opacity-40 line-through cursor-not-allowed' : ''}">${escapeHtml(v.label)}${shopSigned(v.delta) && !dis ? ` <span class="text-xs font-bold opacity-70">${shopSigned(v.delta)}</span>` : ''}</button>`;
+                                }).join('')}</div>
+                            </div>`).join('')}
+                        ${p.addons.length ? `<div class="space-y-3"><p class="text-sm font-bold text-gray-900">Extras</p>${p.addons.map(a => a.kind === 'text' ? `
+                            <label class="block text-sm"><span class="font-bold text-gray-800">${escapeHtml(a.name)}</span> <span class="text-gray-500 font-bold">${a.price > 0 ? '(+' + shopMoney(a.price) + ')' : '(optional)'}</span>
+                                <input type="text" maxlength="60" value="${escapeHtml(st.sel.addons[a.id] && st.sel.addons[a.id] !== true ? st.sel.addons[a.id] : '')}" placeholder="${escapeHtml(a.placeholder || '')}" oninput="shopAddonText('${a.id}', this.value)" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300 text-sm"></label>` : `
+                            <label class="flex items-center gap-3 p-3 rounded-xl border ${st.sel.addons[a.id] ? 'border-gray-900 bg-gray-50' : 'border-gray-200'} cursor-pointer text-sm">
+                                <input type="checkbox" ${st.sel.addons[a.id] ? 'checked' : ''} onchange="shopToggleAddon('${a.id}', this.checked)" class="w-4 h-4">
+                                <span class="flex-1 font-bold text-gray-800">${escapeHtml(a.name)}</span><span class="font-extrabold text-gray-900">${a.price > 0 ? '+' + shopMoney(a.price) : 'Free'}</span></label>`).join('')}</div>` : ''}
+                        <button type="button" onclick="addShopToCart()" ${missing.length ? 'disabled' : ''} class="w-full py-4 rounded-2xl font-extrabold text-base text-white ${missing.length ? 'bg-gray-300 cursor-not-allowed' : 'bg-gray-900 hover:bg-black'} transition-all">${missing.length ? 'Choose ' + escapeHtml(missing.map(o => o.name).join(' & ')) : 'Add to Cart'}</button>
+                    </div>
+                </div>
+            </div>`;
+            if (keepScroll && m.firstElementChild) m.firstElementChild.scrollTop = prevScroll || 0;
+        }
+        function addShopToCart() {
+            const st = shopModalState, p = st && shopProduct(st.id);
+            if (!p || !shopSelValid(p, st.sel)) return;
+            getCartState();
+            const sel = JSON.parse(JSON.stringify(st.sel));
+            Object.keys(sel.addons).forEach(k => { if (!p.addons.some(a => a.id === k)) delete sel.addons[k]; });
+            const key = p.id + '|' + JSON.stringify(sel);
+            const existing = cartItems.find(it => it.shop && it.lineKey === key);
+            if (existing) existing.quantity += 1;
+            else cartItems.push({ shop: true, shopId: p.id, lineKey: key, sel: sel, productId: 'shop:' + p.id, title: p.name, variant: shopSelText(p, sel) || 'Standard',
+                size: '', sizeLabel: '', price: shopUnitPrice(p, sel), image: shopMainImage(p, sel), quantity: 1 });
+            saveCartState();
+            closeShopProduct();
+            toggleCartDrawer();
+        }
+
+        // ---------------- admin ----------------
+        let shopDraft = null, shopAdminQ = '';
+        function renderShopAdmin() {
+            const box = document.getElementById('shopAdminBody'); if (!box) return;
+            const d = shopData();
+            const q = shopAdminQ.trim().toLowerCase();
+            const prods = d.products.filter(p => !q || (p.name + ' ' + shopCatName(p.categoryId)).toLowerCase().indexOf(q) >= 0);
+            box.innerHTML = `
+            <div class="p-5 bg-gray-50 rounded-2xl border border-gray-200 space-y-3">
+                <h4 class="text-sm font-extrabold text-gray-900">Categories</h4>
+                <div class="flex flex-wrap gap-2">${d.categories.map(c => {
+                    const n = d.products.filter(p => p.categoryId === c.id).length;
+                    return `<div class="flex items-center gap-1 bg-white border border-gray-300 rounded-full pl-3 pr-1 py-1 text-sm font-bold">
+                        <span>${escapeHtml(c.name)}</span><span class="text-xs text-gray-400">${n}</span>
+                        <button type="button" onclick="shopRenameCategory('${c.id}')" title="Rename" class="w-7 h-7 rounded-full hover:bg-gray-100">✏️</button>
+                        ${c.id === 'mugs' ? '' : `<button type="button" onclick="shopDeleteCategory('${c.id}')" title="Delete (only when it has no products)" class="w-7 h-7 rounded-full hover:bg-red-50">🗑️</button>`}
+                    </div>`; }).join('')}</div>
+                <div class="flex flex-wrap gap-2">
+                    <input id="shopNewCatName" type="text" maxlength="40" placeholder="New category name (e.g. Bags, Posters)" class="flex-1 min-w-[12rem] px-4 py-2.5 rounded-xl border border-gray-300 text-sm bg-white">
+                    <button type="button" onclick="shopAddCategory()" class="px-4 py-2.5 rounded-xl bg-gray-900 text-white font-bold text-sm">➕ Add category</button>
+                </div>
+                <p class="text-[11px] text-gray-500">The "Mugs" category holds your mugs and the custom design mug. A category appears on the website only when it has at least one visible product.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 justify-between">
+                <h4 class="text-sm font-extrabold text-gray-900">Products (${d.products.length})</h4>
+                <div class="flex flex-wrap gap-2">
+                    <input type="search" placeholder="🔍 Find a product..." value="${escapeHtml(shopAdminQ)}" oninput="shopAdminQ=this.value;renderShopAdmin();this.focus()" class="px-3 py-2 rounded-xl border border-gray-300 text-sm bg-white">
+                    <button type="button" onclick="shopNewProduct()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm">➕ New product</button>
+                </div>
+            </div>
+            <div class="space-y-2">${prods.length ? prods.map(p => { const r = shopPriceFrom(p); return `
+                <div class="flex items-center gap-3 p-3 bg-white rounded-2xl border border-gray-200">
+                    <div class="w-14 h-14 rounded-xl bg-gray-100 overflow-hidden shrink-0">${p.images[0] ? `<img src="${escapeHtml(p.images[0])}" class="w-full h-full object-cover" alt="">` : '<div class="w-full h-full flex items-center justify-center text-2xl">🛍️</div>'}</div>
+                    <div class="flex-1 min-w-0">
+                        <p class="font-bold text-sm text-gray-900 truncate ${p.visible ? '' : 'opacity-50'}">${escapeHtml(p.name)}${p.visible ? '' : ' (hidden)'}</p>
+                        <p class="text-xs text-gray-500">${escapeHtml(shopCatName(p.categoryId))} · ${shopMoney(r.lo)}${r.hi > r.lo + 0.001 ? ' – ' + shopMoney(r.hi) : ''} · ${p.options.length} option${p.options.length === 1 ? '' : 's'} · ${p.addons.length} extra${p.addons.length === 1 ? '' : 's'}</p>
+                    </div>
+                    <button type="button" onclick="shopToggleVisible('${p.id}')" class="px-3 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-xs font-bold">${p.visible ? 'Hide' : 'Show'}</button>
+                    <button type="button" onclick="shopDuplicateProduct('${p.id}')" class="px-3 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-xs font-bold">Copy</button>
+                    <button type="button" onclick="shopEditProduct('${p.id}')" class="px-3 py-1.5 rounded-lg bg-gray-900 text-white text-xs font-bold">Edit</button>
+                    <button type="button" onclick="shopDeleteProduct('${p.id}')" class="px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 text-xs font-bold">Delete</button>
+                </div>`; }).join('') : '<p class="text-sm text-gray-500 p-4 bg-gray-50 rounded-2xl border border-dashed border-gray-300">No products yet. Press "New product" to add a T-shirt, pants, a jacket or anything else.</p>'}</div>
+            <div id="shopEditor"></div>`;
+            renderShopEditor();
+        }
+        function shopAddCategory() {
+            const el = document.getElementById('shopNewCatName'), name = (el && el.value || '').trim().slice(0, 40);
+            if (!name) { alert('Write the name of the new category.'); return; }
+            const d = shopData();
+            if (d.categories.some(c => c.name.toLowerCase() === name.toLowerCase())) { alert('A category with this name already exists.'); return; }
+            d.categories.push({ id: shopId('c'), name: name });
+            saveStoreState(storeState); renderShopAdmin();
+        }
+        function shopRenameCategory(id) {
+            const c = shopData().categories.find(x => x.id === id); if (!c) return;
+            const n = prompt('New name for this category:', c.name);
+            if (n === null) return;
+            const name = n.trim().slice(0, 40); if (!name) return;
+            c.name = name; saveStoreState(storeState); renderShopAdmin();
+        }
+        function shopDeleteCategory(id) {
+            const d = shopData();
+            if (d.products.some(p => p.categoryId === id)) { alert('This category still has products. Move or delete them first.'); return; }
+            if (!confirm('Delete this category?')) return;
+            d.categories = d.categories.filter(c => c.id !== id);
+            saveStoreState(storeState); renderShopAdmin();
+        }
+        function shopToggleVisible(id) { const p = shopProduct(id); if (!p) return; p.visible = !p.visible; saveStoreState(storeState); renderShopAdmin(); }
+        function shopDeleteProduct(id) {
+            const p = shopProduct(id); if (!p) return;
+            if (!confirm('Delete "' + p.name + '" from the store?')) return;
+            shopData().products = shopData().products.filter(x => x.id !== id);
+            saveStoreState(storeState); shopDraft = null; renderShopAdmin();
+        }
+        function shopDuplicateProduct(id) {
+            const p = shopProduct(id); if (!p) return;
+            const c = JSON.parse(JSON.stringify(p)); c.id = shopId('s'); c.name = p.name + ' (copy)'; c.visible = false;
+            c.options.forEach(o => { o.id = shopId('o'); o.values.forEach(v => v.id = shopId('v')); }); c.addons.forEach(a => a.id = shopId('a'));
+            shopData().products.push(c); saveStoreState(storeState); renderShopAdmin();
+        }
+        function shopNewProduct() {
+            shopDraft = { id: '', categoryId: 'apparel', name: '', desc: '', price: 0, oldPrice: '', visible: true, images: [], options: [], addons: [] };
+            renderShopEditor(); const e = document.getElementById('shopEditor'); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+        function shopEditProduct(id) {
+            const p = shopProduct(id); if (!p) return;
+            shopDraft = JSON.parse(JSON.stringify(p));
+            renderShopEditor(); const e = document.getElementById('shopEditor'); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+        function shopCancelEdit() { shopDraft = null; renderShopEditor(); }
+
+        const SHOP_PRESETS = {
+            sizeXS: { name: 'Size', kind: 'button', vals: ['XS', 'S', 'M', 'L', 'XL', 'XXL'] },
+            sizeS: { name: 'Size', kind: 'button', vals: ['S', 'M', 'L', 'XL'] },
+            sizeKids: { name: 'Size', kind: 'button', vals: ['2-3Y', '4-5Y', '6-7Y', '8-9Y', '10-11Y', '12-13Y'] },
+            sizeNum: { name: 'Size', kind: 'button', vals: ['28', '30', '32', '34', '36', '38'] },
+            shoe: { name: 'Size', kind: 'button', vals: ['36', '37', '38', '39', '40', '41', '42', '43', '44', '45', '46'] },
+            color: { name: 'Color', kind: 'color', vals: [['Black', '#111111'], ['White', '#ffffff'], ['Navy', '#1e3a8a'], ['Gray', '#9ca3af'], ['Red', '#dc2626'], ['Green', '#16a34a']] },
+            custom: { name: 'New option', kind: 'button', vals: ['Option 1', 'Option 2'] }
+        };
+        function sdAddPreset(key) {
+            const pr = SHOP_PRESETS[key]; if (!pr || !shopDraft) return;
+            if (key !== 'custom' && shopDraft.options.some(o => o.name === pr.name)) { alert('This product already has a "' + pr.name + '" option. Change its values below, or add a custom option.'); return; }
+            shopDraft.options.push({ id: shopId('o'), name: pr.name, kind: pr.kind, values: pr.vals.map(v => ({ id: shopId('v'), label: Array.isArray(v) ? v[0] : v, color: Array.isArray(v) ? v[1] : '#111111', delta: 0, soldOut: false, image: '' })) });
+            renderShopEditor();
+        }
+        function sdSet(field, v) { if (!shopDraft) return; shopDraft[field] = (field === 'price') ? shopNum(v, 0) : v; sdPreview(); }
+        function sdOpt(oi, field, v) { shopDraft.options[oi][field] = v; if (field === 'kind') renderShopEditor(); }
+        function sdVal(oi, vi, field, v) { const x = shopDraft.options[oi].values[vi]; x[field] = (field === 'delta') ? shopNum(v, 0) : v; sdPreview(); }
+        function sdAddon(ai, field, v) { const a = shopDraft.addons[ai]; a[field] = (field === 'price') ? Math.max(0, shopNum(v, 0)) : v; if (field === 'kind') renderShopEditor(); else sdPreview(); }
+        function sdAddValue(oi) { shopDraft.options[oi].values.push({ id: shopId('v'), label: 'New value', color: '#111111', delta: 0, soldOut: false, image: '' }); renderShopEditor(); }
+        function sdDelValue(oi, vi) { shopDraft.options[oi].values.splice(vi, 1); renderShopEditor(); }
+        function sdDelOption(oi) { if (confirm('Remove this whole option?')) { shopDraft.options.splice(oi, 1); renderShopEditor(); } }
+        function sdMoveOption(oi, d) { const a = shopDraft.options, n = oi + d; if (n < 0 || n >= a.length) return; a.splice(n, 0, a.splice(oi, 1)[0]); renderShopEditor(); }
+        function sdAddAddon() { shopDraft.addons.push({ id: shopId('a'), name: '', price: 0, kind: 'check', placeholder: '' }); renderShopEditor(); }
+        function sdDelAddon(ai) { shopDraft.addons.splice(ai, 1); renderShopEditor(); }
+        function sdDelImage(i) { shopDraft.images.splice(i, 1); renderShopEditor(); }
+        function sdMainImage(i) { shopDraft.images.unshift(shopDraft.images.splice(i, 1)[0]); renderShopEditor(); }
+        function sdAddImageUrl() {
+            const el = document.getElementById('sdImgUrl'), u = (el && el.value || '').trim();
+            if (!/^(https?:\/\/|mugs\/|media\/)/i.test(u)) { alert('Paste a full picture address that starts with https://'); return; }
+            if (shopDraft.images.length >= 8) { alert('Up to 8 pictures per product.'); return; }
+            shopDraft.images.push(u); renderShopEditor();
+        }
+        // shrink a picture so many products fit in the saved settings (about 60-120 KB each)
+        function shopCompressImage(file, maxSide) {
+            return new Promise((resolve, reject) => {
+                const url = URL.createObjectURL(file), img = new Image();
+                img.onload = () => {
+                    const k = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+                    const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+                    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+                    URL.revokeObjectURL(url); resolve(c.toDataURL('image/jpeg', 0.82));
+                };
+                img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Cannot read this picture')); };
+                img.src = url;
+            });
+        }
+        async function sdUploadImages(files) {
+            if (!shopDraft) return;
+            for (const f of Array.from(files || [])) {
+                if (shopDraft.images.length >= 8) { alert('Up to 8 pictures per product.'); break; }
+                try { shopDraft.images.push(await shopCompressImage(f, 900)); } catch (e) { alert(String(e.message || e)); }
+            }
+            renderShopEditor();
+        }
+        async function sdValueImage(oi, vi, files) {
+            const f = files && files[0]; if (!f || !shopDraft) return;
+            try { shopDraft.options[oi].values[vi].image = await shopCompressImage(f, 900); renderShopEditor(); } catch (e) { alert(String(e.message || e)); }
+        }
+        function sdPreview() {
+            const el = document.getElementById('sdPreview'); if (!el || !shopDraft) return;
+            const tmp = ensureShop({ shop: { categories: shopData().categories, products: [Object.assign({}, shopDraft, { name: shopDraft.name || 'x' })] } }).shop.products[0];
+            const r = shopPriceFrom(tmp);
+            el.textContent = 'Customers will pay ' + (r.hi > r.lo + 0.001 ? shopMoney(r.lo) + ' – ' + shopMoney(r.hi) : shopMoney(r.lo)) + ' (before extras).';
+        }
+        function renderShopEditor() {
+            const box = document.getElementById('shopEditor'); if (!box) return;
+            const p = shopDraft;
+            if (!p) { box.innerHTML = ''; return; }
+            const inp = 'px-3 py-2 rounded-xl border border-gray-300 text-sm bg-white';
+            box.innerHTML = `
+            <div class="p-5 sm:p-6 bg-white rounded-2xl border-2 border-gray-900 space-y-6 shadow-lg">
+                <div class="flex items-center justify-between"><h4 class="text-base font-extrabold text-gray-900">${p.id ? 'Edit product' : 'New product'}</h4><button type="button" onclick="shopCancelEdit()" class="text-xs font-bold text-gray-500 hover:text-gray-800">✕ Cancel</button></div>
+
+                <div class="grid sm:grid-cols-2 gap-4">
+                    <label class="text-xs font-bold text-gray-800 block sm:col-span-2">Product name
+                        <input type="text" maxlength="120" value="${escapeHtml(p.name)}" oninput="sdSet('name', this.value)" placeholder="e.g. Classic Cotton T-Shirt" class="mt-1 w-full ${inp}"></label>
+                    <label class="text-xs font-bold text-gray-800 block">Category
+                        <select onchange="sdSet('categoryId', this.value)" class="mt-1 w-full ${inp}">${shopData().categories.map(c => `<option value="${c.id}" ${c.id === p.categoryId ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}</select></label>
+                    <div class="grid grid-cols-2 gap-3">
+                        <label class="text-xs font-bold text-gray-800 block">Base price ($)
+                            <input type="number" min="0" step="0.01" value="${p.price || ''}" oninput="sdSet('price', this.value)" class="mt-1 w-full ${inp}"></label>
+                        <label class="text-xs font-bold text-gray-800 block">Old price (crossed out)
+                            <input type="text" maxlength="12" value="${escapeHtml(p.oldPrice)}" oninput="sdSet('oldPrice', this.value)" placeholder="optional, e.g. $39.99" class="mt-1 w-full ${inp}"></label>
+                    </div>
+                    <label class="text-xs font-bold text-gray-800 block sm:col-span-2">Description
+                        <textarea rows="3" maxlength="3000" oninput="sdSet('desc', this.value)" placeholder="Material, fit, care instructions..." class="mt-1 w-full ${inp}">${escapeHtml(p.desc)}</textarea></label>
+                    <label class="flex items-center gap-2 text-xs font-bold text-gray-800 cursor-pointer"><input type="checkbox" ${p.visible ? 'checked' : ''} onchange="sdSet('visible', this.checked)" class="w-4 h-4"> Show this product on the website</label>
+                </div>
+
+                <div class="space-y-3">
+                    <p class="text-sm font-extrabold text-gray-900">Pictures <span class="text-xs font-bold text-gray-400">(the first one is the main picture, up to 8)</span></p>
+                    <div class="flex flex-wrap gap-3">${p.images.map((u, i) => `
+                        <div class="relative w-24 h-24 rounded-xl overflow-hidden border ${i === 0 ? 'border-gray-900 border-2' : 'border-gray-300'}">
+                            <img src="${escapeHtml(u)}" class="w-full h-full object-cover" alt="">
+                            <div class="absolute inset-x-0 bottom-0 flex bg-black/60 text-white text-[10px] font-bold">
+                                ${i === 0 ? '<span class="flex-1 text-center py-1">Main</span>' : `<button type="button" onclick="sdMainImage(${i})" class="flex-1 py-1 hover:bg-black">★ Main</button>`}
+                                <button type="button" onclick="sdDelImage(${i})" class="px-2 py-1 hover:bg-red-600">✕</button></div>
+                        </div>`).join('')}
+                        <label class="w-24 h-24 rounded-xl border-2 border-dashed border-gray-300 hover:border-gray-500 flex flex-col items-center justify-center text-xs font-bold text-gray-500 cursor-pointer">＋<span>Upload</span>
+                            <input type="file" accept="image/*" multiple class="hidden" onchange="sdUploadImages(this.files); this.value=''"></label>
+                    </div>
+                    <div class="flex gap-2"><input id="sdImgUrl" type="text" placeholder="…or paste a picture address (https://…)" class="flex-1 ${inp}"><button type="button" onclick="sdAddImageUrl()" class="px-3 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-xs font-bold">Add</button></div>
+                </div>
+
+                <div class="space-y-3">
+                    <p class="text-sm font-extrabold text-gray-900">Options <span class="text-xs font-bold text-gray-400">(size, color, fit… each value can raise or lower the price)</span></p>
+                    ${p.options.map((o, oi) => `
+                    <div class="p-4 rounded-2xl bg-gray-50 border border-gray-200 space-y-3">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <input type="text" value="${escapeHtml(o.name)}" maxlength="40" oninput="sdOpt(${oi}, 'name', this.value)" class="w-40 font-bold ${inp}" title="Name of the option">
+                            <select onchange="sdOpt(${oi}, 'kind', this.value)" class="${inp} text-xs font-bold"><option value="button" ${o.kind === 'button' ? 'selected' : ''}>Buttons (sizes…)</option><option value="color" ${o.kind === 'color' ? 'selected' : ''}>Color circles</option></select>
+                            <span class="flex-1"></span>
+                            <button type="button" onclick="sdMoveOption(${oi}, -1)" class="px-2 py-1 rounded-lg bg-white border border-gray-300 text-xs font-bold ${oi === 0 ? 'opacity-30' : ''}">↑</button>
+                            <button type="button" onclick="sdMoveOption(${oi}, 1)" class="px-2 py-1 rounded-lg bg-white border border-gray-300 text-xs font-bold ${oi === p.options.length - 1 ? 'opacity-30' : ''}">↓</button>
+                            <button type="button" onclick="sdDelOption(${oi})" class="px-2 py-1 rounded-lg bg-red-50 text-red-700 text-xs font-bold">Remove option</button>
+                        </div>
+                        <div class="hidden sm:grid grid-cols-12 gap-2 text-[11px] font-extrabold uppercase tracking-wider text-gray-400 px-1"><div class="col-span-4">Value</div><div class="col-span-3">Price change ($)</div><div class="col-span-2 text-center">Sold out</div><div class="col-span-3 text-right">${o.kind === 'color' ? 'Picture' : ''}</div></div>
+                        ${o.values.map((v, vi) => `
+                        <div class="grid grid-cols-12 gap-2 items-center">
+                            <div class="col-span-12 sm:col-span-4 flex gap-2">${o.kind === 'color' ? `<input type="color" value="${escapeHtml(v.color)}" oninput="sdVal(${oi},${vi},'color',this.value)" class="w-10 h-10 rounded-lg border border-gray-300 p-0.5 bg-white shrink-0">` : ''}<input type="text" maxlength="40" value="${escapeHtml(v.label)}" oninput="sdVal(${oi},${vi},'label',this.value)" class="w-full ${inp}"></div>
+                            <div class="col-span-5 sm:col-span-3"><input type="number" step="0.01" value="${v.delta || ''}" placeholder="0 (e.g. 2 or -1.5)" oninput="sdVal(${oi},${vi},'delta',this.value)" class="w-full ${inp}"></div>
+                            <label class="col-span-3 sm:col-span-2 flex justify-center"><input type="checkbox" ${v.soldOut ? 'checked' : ''} onchange="sdVal(${oi},${vi},'soldOut',this.checked)" class="w-4 h-4"></label>
+                            <div class="col-span-4 sm:col-span-3 flex justify-end gap-1">
+                                ${o.kind === 'color' ? `<label class="px-2 py-2 rounded-lg bg-white border border-gray-300 text-[11px] font-bold cursor-pointer ${v.image ? 'text-emerald-700' : ''}">${v.image ? '🖼️ ✓' : '🖼️'}<input type="file" accept="image/*" class="hidden" onchange="sdValueImage(${oi},${vi},this.files)"></label>${v.image ? `<button type="button" onclick="sdVal(${oi},${vi},'image','');renderShopEditor()" class="px-2 py-2 rounded-lg bg-white border border-gray-300 text-[11px] font-bold">✕</button>` : ''}` : ''}
+                                <button type="button" onclick="sdDelValue(${oi},${vi})" class="px-2 py-2 rounded-lg bg-red-50 text-red-700 text-xs font-bold">🗑️</button>
+                            </div>
+                        </div>`).join('')}
+                        <button type="button" onclick="sdAddValue(${oi})" class="px-3 py-1.5 rounded-lg bg-white border border-gray-300 hover:border-gray-500 text-xs font-bold">＋ Add value</button>
+                    </div>`).join('')}
+                    <div class="flex flex-wrap gap-2">
+                        <span class="text-xs font-bold text-gray-500 self-center">Quick add:</span>
+                        <button type="button" onclick="sdAddPreset('sizeXS')" class="px-3 py-1.5 rounded-full bg-gray-100 hover:bg-gray-200 text-xs font-bold">Size XS–XXL</button>
+                        <button type="button" onclick="sdAddPreset('sizeS')" class="px-3 py-1.5 rounded-full bg-gray-100 hover:bg-gray-200 text-xs font-bold">Size S–XL</button>
+                        <button type="button" onclick="sdAddPreset('sizeKids')" class="px-3 py-1.5 rounded-full bg-gray-100 hover:bg-gray-200 text-xs font-bold">Kids sizes</button>
+                        <button type="button" onclick="sdAddPreset('sizeNum')" class="px-3 py-1.5 rounded-full bg-gray-100 hover:bg-gray-200 text-xs font-bold">Pants 28–38</button>
+                        <button type="button" onclick="sdAddPreset('shoe')" class="px-3 py-1.5 rounded-full bg-gray-100 hover:bg-gray-200 text-xs font-bold">Shoes 36–46</button>
+                        <button type="button" onclick="sdAddPreset('color')" class="px-3 py-1.5 rounded-full bg-gray-100 hover:bg-gray-200 text-xs font-bold">Colors</button>
+                        <button type="button" onclick="sdAddPreset('custom')" class="px-3 py-1.5 rounded-full bg-gray-900 text-white text-xs font-bold">＋ Custom option</button>
+                    </div>
+                </div>
+
+                <div class="space-y-3">
+                    <p class="text-sm font-extrabold text-gray-900">Extras for a fee <span class="text-xs font-bold text-gray-400">(gift wrap, embroidery, express…)</span></p>
+                    ${p.addons.map((a, ai) => `
+                    <div class="grid grid-cols-12 gap-2 items-center p-3 rounded-xl bg-gray-50 border border-gray-200">
+                        <input type="text" maxlength="60" value="${escapeHtml(a.name)}" placeholder="Name, e.g. Gift wrapping" oninput="sdAddon(${ai},'name',this.value)" class="col-span-12 sm:col-span-4 ${inp}">
+                        <input type="number" min="0" step="0.01" value="${a.price || ''}" placeholder="Price $" oninput="sdAddon(${ai},'price',this.value)" class="col-span-4 sm:col-span-2 ${inp}">
+                        <select onchange="sdAddon(${ai},'kind',this.value)" class="col-span-5 sm:col-span-3 ${inp} text-xs font-bold"><option value="check" ${a.kind === 'check' ? 'selected' : ''}>Tick box</option><option value="text" ${a.kind === 'text' ? 'selected' : ''}>Customer writes text</option></select>
+                        ${a.kind === 'text' ? `<input type="text" maxlength="60" value="${escapeHtml(a.placeholder)}" placeholder="Hint for the customer" oninput="sdAddon(${ai},'placeholder',this.value)" class="col-span-9 sm:col-span-2 ${inp}">` : '<span class="col-span-9 sm:col-span-2"></span>'}
+                        <button type="button" onclick="sdDelAddon(${ai})" class="col-span-3 sm:col-span-1 px-2 py-2 rounded-lg bg-red-50 text-red-700 text-xs font-bold">🗑️</button>
+                    </div>`).join('')}
+                    <button type="button" onclick="sdAddAddon()" class="px-3 py-1.5 rounded-lg bg-white border border-gray-300 hover:border-gray-500 text-xs font-bold">＋ Add an extra</button>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-3 pt-2 border-t border-gray-200">
+                    <button type="button" onclick="shopSaveProduct()" class="px-6 py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-sm shadow-md">💾 Save product</button>
+                    <button type="button" onclick="shopCancelEdit()" class="px-4 py-3 rounded-xl bg-gray-100 hover:bg-gray-200 text-sm font-bold">Cancel</button>
+                    <span id="sdPreview" class="text-xs font-bold text-gray-500"></span>
+                </div>
+            </div>`;
+            sdPreview();
+        }
+        function shopSaveProduct() {
+            const p = shopDraft; if (!p) return;
+            if (!String(p.name || '').trim()) { alert('Write the product name.'); return; }
+            if (!(p.price > 0)) { alert('Write the base price (more than 0).'); return; }
+            for (const o of p.options) {
+                if (!String(o.name || '').trim()) { alert('Every option needs a name.'); return; }
+                if (o.values.length === 0) { alert('The option "' + o.name + '" has no values. Add one or remove the option.'); return; }
+                if (o.values.some(v => !String(v.label || '').trim())) { alert('Every value in "' + o.name + '" needs a name.'); return; }
+                if (new Set(o.values.map(v => v.label.trim().toLowerCase())).size !== o.values.length) { alert('The option "' + o.name + '" has two values with the same name.'); return; }
+                if (o.values.every(v => v.soldOut)) { alert('All values of "' + o.name + '" are sold out. Untick at least one or hide the product.'); return; }
+            }
+            if (p.addons.some(a => !String(a.name || '').trim())) { alert('Every extra needs a name (or remove the empty one).'); return; }
+            const clean = ensureShop({ shop: { categories: shopData().categories, products: [p] } }).shop.products[0];
+            const d = shopData(), i = d.products.findIndex(x => x.id === p.id);
+            if (p.id && i >= 0) { clean.id = p.id; d.products[i] = clean; } else { clean.id = shopId('s'); d.products.push(clean); }
+            shopDraft = null;
+            saveStoreState(storeState);
+            renderShopAdmin();
+            alert('Saved "' + clean.name + '".');
         }
 
         let storeState = getStoreState();
@@ -1820,8 +2374,9 @@
         //   freeShipping : shipping is free (the normal rate is NOT charged)
         //   otherwise    : shipping = the normal rate + extraPerMug for every mug after the first
         // A color counts as white when its name contains the keyword set in the White Mugs Offer box (default: "white").
+        var WHITE_OFFER_OFF = true;   // the white-mug offer is switched off: normal prices everywhere
         function variantPromoEligible(v) {
-            if (!v) return false;
+            if (WHITE_OFFER_OFF || !v) return false;
             const kw = ((storeState && storeState.whitePromo && storeState.whitePromo.keyword) || 'white').toLowerCase();
             return String(v.name || '').toLowerCase().includes(kw);
         }
@@ -1850,7 +2405,7 @@
             (st.destinations || []).forEach(d => { d.promo = normDestPromo(d.promo, d); });
             return st;
         }
-        function promoOf(d) { return (d && d.promo && d.promo.enabled) ? d.promo : null; }
+        function promoOf(d) { return (!WHITE_OFFER_OFF && d && d.promo && d.promo.enabled) ? d.promo : null; }
         function cartItemPromoEligible(it) {
             if (!it) return false;
             if ((it.size || '11') === '15') return false;   // the white-mug offer is for the 11 oz mug only
@@ -2247,6 +2802,7 @@
             document.getElementById('txt_footer').innerText = t.footer;
 
             renderProducts();
+            try { renderShop(); } catch (e) { console.error(e); }
             renderShowcase();
             renderDonationBox();
             updateDesignerButton();
@@ -2267,6 +2823,7 @@
             // keep every line at the mug's CURRENT name and price (the admin may have changed them since it was added),
             // and drop lines of mugs that were deleted or are hidden from the website
             cartItems = cartItems.filter(it => {
+                if (it.shop) return shopRefreshCartItem(it);
                 if (it.custom) {
                     // a design mug: valid while the feature is on and its color still exists
                     const d = storeState.designer;
@@ -3120,7 +3677,7 @@
 
         // ================= Create Your Own Design (customer designs a mug) =================
         // The print area is the same flat rectangle for 11 oz and 15 oz mugs (template units).
-        const DESIGN_AREA = { W: 995, H: 475, top: 23, bottom: 23, side: 3, guides: [184, 498, 810], arc: 286 };
+        const DESIGN_AREA = { W: 995, H: 475, top: 23, bottom: 23, side: 3, guides: [184, 498, 810], arc: 286, danger: 0.5 };
         const DESIGN_MAX_LAYERS = 12;
         const DESIGN_MAX_FILE_MB = 25;
         const DESIGN_PUBLIC_PREFIX = SUPABASE_URL + '/storage/v1/object/public/designs/';
@@ -3333,9 +3890,13 @@
             const A = DESIGN_AREA, g = document.getElementById('designGuides');
             if (!g) return;
             const pct = (v, total) => (v / total * 100).toFixed(3) + '%';
+            const dz = 'background:repeating-linear-gradient(135deg,rgba(254,202,202,.62) 0 7px,rgba(255,237,213,.62) 7px 14px)';
+            g.style.containerType = 'size';
             g.innerHTML = `
-                <div style="position:absolute;left:0;right:0;top:0;height:${pct(A.top, A.H)};background:#3d3d3d"></div>
-                <div style="position:absolute;left:0;right:0;bottom:0;height:${pct(A.bottom, A.H)};background:#3d3d3d"></div>
+                <div style="position:absolute;left:0;right:0;top:0;height:${pct(A.top, A.H)};${dz};display:flex;align-items:center;justify-content:center;font-size:3.4cqh;font-weight:800;color:#b91c1c;overflow:hidden;white-space:nowrap">⚠ Danger zone</div>
+                <div style="position:absolute;left:0;right:0;bottom:0;height:${pct(A.bottom, A.H)};${dz};display:flex;align-items:center;justify-content:center;font-size:3.4cqh;font-weight:800;color:#b91c1c;overflow:hidden;white-space:nowrap">⚠ Danger zone</div>
+                <div style="position:absolute;left:0;top:${pct(A.top, A.H)};bottom:${pct(A.bottom, A.H)};width:${pct(A.side, A.W)};${dz}"></div>
+                <div style="position:absolute;right:0;top:${pct(A.top, A.H)};bottom:${pct(A.bottom, A.H)};width:${pct(A.side, A.W)};${dz}"></div>
                 <div style="position:absolute;left:${pct(A.side, A.W)};right:${pct(A.side, A.W)};top:${pct(A.top, A.H)};bottom:${pct(A.bottom, A.H)};border:2px dashed #6b7280"></div>
                 ${A.guides.map(x => `<div style="position:absolute;top:0;bottom:0;left:${pct(x, A.W)};border-left:2px dotted #111;opacity:.55"></div>`).join('')}`;
             g.classList.toggle('hidden', !designGuidesOn);
@@ -3365,22 +3926,97 @@
             const r = (rot || 0) * Math.PI / 180, c = Math.abs(Math.cos(r)), sn = Math.abs(Math.sin(r));
             return { hw: (w * c + h * sn) / 2, hh: (w * sn + h * c) / 2 };
         }
-        // largest width the picture can have (at its rotation) and still fit inside the print area
-        function layerMaxW(l) {
-            const A = DESIGN_AREA, b = layerHalfBox(1, 1 / layerAspect(l), l.rot);
-            return Math.min((A.W - 2 * A.side) / (2 * b.hw), (A.H - A.top - A.bottom) / (2 * b.hh));
+        // The safe print area is the dashed rectangle. A picture may reach half way into the lighter "danger zone" around it (it can be cut off there), never further.
+        function designBounds(safe) {
+            const A = DESIGN_AREA, f = safe ? 0 : A.danger;
+            return { L: A.side * (1 - f), T: A.top * (1 - f), R: A.W - A.side * (1 - f), B: A.H - A.bottom * (1 - f) };
+        }
+        // largest width the picture can have (at its rotation); safe = stay inside the dashed safe area
+        function layerMaxW(l, safe) {
+            const bd = designBounds(safe), b = layerHalfBox(1, 1 / layerAspect(l), l.rot);
+            return Math.min((bd.R - bd.L) / (2 * b.hw), (bd.B - bd.T) / (2 * b.hh));
         }
         function clampLayer(l) {
-            const A = DESIGN_AREA;
-            const L = A.side, T = A.top, Rr = A.W - A.side, B = A.H - A.bottom;
+            const bd = designBounds(false);
             const asp = layerAspect(l), maxW = layerMaxW(l);
             l.w = Math.min(Math.max(l.w, Math.min(20, maxW)), maxW);
             l.h = l.w / asp;
             const b = layerHalfBox(l.w, l.h, l.rot);
-            const cx = Math.min(Math.max(l.x + l.w / 2, L + b.hw), Rr - b.hw);
-            const cy = Math.min(Math.max(l.y + l.h / 2, T + b.hh), B - b.hh);
+            const cx = Math.min(Math.max(l.x + l.w / 2, bd.L + b.hw), bd.R - b.hw);
+            const cy = Math.min(Math.max(l.y + l.h / 2, bd.T + b.hh), bd.B - b.hh);
             l.x = cx - l.w / 2; l.y = cy - l.h / 2;
         }
+
+        // ---------- helper lines while moving / resizing ----------
+        function layerBoxH(l) { return layerHalfBox(l.w, l.h, l.rot).hh * 2; }
+        function designSnapTargets(l) {
+            const A = DESIGN_AREA;
+            const xs = [A.W / 4, A.W / 2, A.W * 3 / 4], ys = [A.H / 2];
+            designLayers.forEach(o => { if (o !== l) { xs.push(o.x + o.w / 2); ys.push(o.y + o.h / 2); } });
+            return { xs: xs, ys: ys };
+        }
+        function designGuidesV2() {}
+        // lines (x or y) of a picture box: start, middle, end
+        function designBoxLines(l) {
+            const b = layerHalfBox(l.w, l.h, l.rot), cx = l.x + l.w / 2, cy = l.y + l.h / 2;
+            return { x: [cx - b.hw, cx, cx + b.hw], y: [cy - b.hh, cy, cy + b.hh], hw: b.hw, hh: b.hh, cx: cx, cy: cy };
+        }
+        // while moving: stick to the middle of the mug, and to the edges / middle of the other pictures (also when two pictures touch)
+        function designSnapMove(l, thr) {
+            const A = DESIGN_AREA, me = designBoxLines(l);
+            const best = (mine, targets, midOnly) => {
+                let r = null;
+                mine.forEach((m, mi) => targets.forEach(t => {
+                    if (t.mid && mi !== 1) return;
+                    const d = t.v - m;
+                    if (Math.abs(d) < thr && (r === null || Math.abs(d) < Math.abs(r))) r = d;
+                }));
+                return r;
+            };
+            const tx = [A.W / 4, A.W / 2, A.W * 3 / 4].map(v => ({ v: v, mid: true })), ty = [{ v: A.H / 2, mid: true }];
+            designLayers.forEach(o => { if (o === l) return; const ol = designBoxLines(o); ol.x.forEach(v => tx.push({ v: v })); ol.y.forEach(v => ty.push({ v: v })); });
+            const dx = best(me.x, tx), dy = best(me.y, ty);
+            if (dx !== null) l.x += dx;
+            if (dy !== null) l.y += dy;
+        }
+        // when the new width gives the same height as another picture, lock onto it
+        function designSnapHeight(l, w, thr) {
+            const asp = layerAspect(l), hh = ww => layerHalfBox(ww, ww / asp, l.rot).hh * 2;
+            const cur = hh(w); let best = null;
+            designLayers.forEach(o => { if (o === l) return; const ob = layerBoxH(o), d = Math.abs(cur - ob); if (d < thr && (!best || d < best.d)) best = { d: d, ob: ob }; });
+            return best ? w * best.ob / cur : w;
+        }
+        let designSnapTimer = null;
+        function designSnapHide() { const el = document.getElementById('designSnap'); if (el) el.innerHTML = ''; }
+        function designSnapShow(l) {
+            const el = document.getElementById('designSnap'); if (!el || !l) return;
+            const A = DESIGN_AREA, px = v => (v / A.W * 100).toFixed(3) + '%', py = v => (v / A.H * 100).toFixed(3) + '%';
+            const me = designBoxLines(l), on = (a, b) => Math.abs(a - b) < 0.6, G = '#16a34a', B = '#2563eb', R = '#ef4444';
+            let h = '';
+            // the middle of the mug and half way to each side
+            [A.W / 4, A.W / 2, A.W * 3 / 4].forEach(v => {
+                const hit = on(me.cx, v);
+                h += `<div style="position:absolute;top:0;bottom:0;left:${px(v)};border-left:${hit ? '3px solid ' + G : '2px dashed ' + B};opacity:${hit ? 1 : .8}"></div>`;
+            });
+            h += `<div style="position:absolute;left:0;right:0;top:${py(A.H / 2)};border-top:${on(me.cy, A.H / 2) ? '3px solid ' + G : '1.5px dashed ' + B};opacity:.8"></div>`;
+            // red lines through the middle of this picture
+            h += `<div style="position:absolute;top:0;bottom:0;left:${px(me.cx)};border-left:2px solid ${R}"></div>`;
+            h += `<div style="position:absolute;left:0;right:0;top:${py(me.cy)};border-top:2px solid ${R}"></div>`;
+            // green lines: this picture lines up with / touches another one, or has the same height
+            const seen = {};
+            const vline = (x, y1, y2) => { const k = 'v' + x.toFixed(1) + y1.toFixed(0) + y2.toFixed(0); if (seen[k]) return; seen[k] = 1; h += `<div style="position:absolute;left:${px(x)};top:${py(y1)};height:${(((y2 - y1) / A.H) * 100).toFixed(3)}%;border-left:2px solid ${G}"></div>`; };
+            const hline = (y, x1, x2) => { const k = 'h' + y.toFixed(1) + x1.toFixed(0) + x2.toFixed(0); if (seen[k]) return; seen[k] = 1; h += `<div style="position:absolute;top:${py(y)};left:${px(x1)};width:${(((x2 - x1) / A.W) * 100).toFixed(3)}%;border-top:2px solid ${G}"></div>`; };
+            designLayers.forEach(o => {
+                if (o === l) return;
+                const ol = designBoxLines(o);
+                const y1 = Math.min(me.y[0], ol.y[0]), y2 = Math.max(me.y[2], ol.y[2]), x1 = Math.min(me.x[0], ol.x[0]), x2 = Math.max(me.x[2], ol.x[2]);
+                me.x.forEach(a => ol.x.forEach(b => { if (on(a, b)) vline(a, y1, y2); }));
+                me.y.forEach(a => ol.y.forEach(b => { if (on(a, b)) hline(a, x1, x2); }));
+                if (Math.abs((me.y[2] - me.y[0]) - (ol.y[2] - ol.y[0])) < 0.8) { hline(me.y[0], x1, x2); hline(me.y[2], x1, x2); }
+            });
+            el.innerHTML = h;
+        }
+        function designSnapFlash(l) { designSnapShow(l); clearTimeout(designSnapTimer); designSnapTimer = setTimeout(designSnapHide, 1400); }
 
         function designLayerStyle(l, i) {
             const A = DESIGN_AREA;
@@ -3394,6 +4030,56 @@
             return `<div class="dl-clip"><img src="${l.url}" alt="" draggable="false" style="width:${l.nw / l.cw * 100}%;height:${l.nh / l.ch * 100}%;left:${-l.cx0 / l.cw * 100}%;top:${-l.cy0 / l.ch * 100}%"></div>`;
         }
 
+        // ---- the "⋯" menu in the top right corner of every picture: all the actions of the bar below ----
+        // the buttons live in their own layer above all pictures, so a picture underneath can still be reached
+        function designRenderMenuBtns() {
+            const stage = document.getElementById('designStage'); if (!stage) return;
+            let box = document.getElementById('designMenuBtns');
+            if (!box) { box = document.createElement('div'); box.id = 'designMenuBtns'; box.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:45'; stage.appendChild(box); }
+            if (cropLayerId) { box.innerHTML = ''; return; }
+            const A = DESIGN_AREA, k = A.W / Math.max(1, stage.clientWidth), inset = 18 * k;
+            box.innerHTML = designLayers.map(l => {
+                const r = (l.rot || 0) * Math.PI / 180, lx = l.w / 2 - inset, ly = -l.h / 2 + inset;
+                const cx = l.x + l.w / 2 + lx * Math.cos(r) - ly * Math.sin(r), cy = l.y + l.h / 2 + lx * Math.sin(r) + ly * Math.cos(r);
+                return `<button type="button" class="dl-menu-btn${designMenuFor === l.id ? ' open' : ''}" data-layer="${l.id}" title="Picture menu" aria-label="Picture menu" style="pointer-events:auto;right:auto;top:${(cy / A.H * 100).toFixed(3)}%;left:${(cx / A.W * 100).toFixed(3)}%;margin:-13px 0 0 -13px"><svg viewBox="0 0 24 24" width="16" height="16" fill="#374151" aria-hidden="true"><circle cx="5" cy="12" r="2.3"/><circle cx="12" cy="12" r="2.3"/><circle cx="19" cy="12" r="2.3"/></svg></button>`;
+            }).join('');
+        }
+        let designMenuFor = null;
+        const DESIGN_MENU_ITEMS = [
+            ['⟲', 'Rotate 90° left', 'designerRotateBy(-90)'], ['⟳', 'Rotate 90° right', 'designerRotateBy(90)'], ['✂️', 'Crop', 'openCrop()'], '-',
+            ['⊕', 'Center', 'designerCenterLayer()'], ['⤢', 'Fit to print area', 'designerFitLayer()'], ['⛶', 'Fit to whole canvas', 'designerFillCanvas()'], ['↩', 'Original size', 'designerOriginalSize()'], '-',
+            ['⧉', 'Duplicate', 'designerDuplicateLayer()'], ['▲', 'Bring forward', 'designerLayerOrder(1)'], ['▼', 'Send back', 'designerLayerOrder(-1)'], '-',
+            ['🗑️', 'Delete', 'designerDeleteLayer()', 'danger']
+        ];
+        function designerCloseMenu() {
+            const m = document.getElementById('designMenu'); if (m) m.remove();
+            if (designMenuFor) { designMenuFor = null; document.querySelectorAll('.dl-menu-btn.open').forEach(b => b.classList.remove('open')); }
+        }
+        function designerMenuDo(i) {
+            const it = DESIGN_MENU_ITEMS[i]; designerCloseMenu();
+            if (it && it !== '-') { try { (new Function(it[2]))(); } catch (e) { console.error(e); } }
+        }
+        function designerOpenMenu(layerId) {
+            designerCloseMenu();
+            if (designSel !== layerId) { designSel = layerId; renderDesignLayers(); updateLayerBar(); }
+            designMenuFor = layerId;
+            designRenderMenuBtns();
+            const btn = document.querySelector('#designMenuBtns .dl-menu-btn[data-layer="' + layerId + '"]');
+            if (!btn) { designMenuFor = null; return; }
+            btn.classList.add('open');
+            const m = document.createElement('div'); m.id = 'designMenu';
+            m.innerHTML = DESIGN_MENU_ITEMS.map((it, i) => it === '-' ? '<hr>' : `<button type="button" onclick="designerMenuDo(${i})"${it[3] ? ' class="' + it[3] + '"' : ''}><span style="width:1.2rem;text-align:center">${it[0]}</span>${it[1]}</button>`).join('');
+            m.style.visibility = 'hidden'; document.body.appendChild(m);
+            const r = btn.getBoundingClientRect(), mw = m.offsetWidth, mh = m.offsetHeight;
+            let left = r.right - mw, top = r.bottom + 6;
+            if (left < 8) left = Math.min(r.left, window.innerWidth - mw - 8);
+            if (top + mh > window.innerHeight - 8) top = Math.max(8, r.top - mh - 6);
+            m.style.left = Math.max(8, left) + 'px'; m.style.top = Math.max(8, top) + 'px'; m.style.visibility = '';
+        }
+        document.addEventListener('pointerdown', e => { if (designMenuFor && !e.target.closest('#designMenu') && !e.target.closest('.dl-menu-btn')) designerCloseMenu(); }, true);
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') designerCloseMenu(); });
+        window.addEventListener('resize', designerCloseMenu);
+
         function renderDesignLayers() {
             const box = document.getElementById('designLayers');
             if (!box) return;
@@ -3404,6 +4090,7 @@
                 </div>`).join('');
             const empty = document.getElementById('designEmptyHint');
             if (empty) empty.classList.toggle('hidden', designLayers.length > 0);
+            designRenderMenuBtns();
         }
 
         function normRot(a) { a = ((a % 360) + 360) % 360; return a > 180 ? a - 360 : a; }
@@ -3412,7 +4099,7 @@
             if (!bar) return;
             const l = designLayers.find(x => x.id === designSel);
             bar.classList.toggle('hidden', !l);
-            document.getElementById('designLayerCount').textContent = designLayers.length + ' / ' + DESIGN_MAX_LAYERS + ' pictures';
+            document.getElementById('designLayerCount').textContent = designLayers.length + ' / ' + DESIGN_MAX_LAYERS + ' pictures · designer build 09-12-2026';
             if (!l) return;
             const maxW = layerMaxW(l);
             document.getElementById('designSizeSlider').value = Math.max(0, Math.min(100, Math.round((l.w - 20) / Math.max(1, maxW - 20) * 100)));
@@ -3423,12 +4110,13 @@
             if (!l) return;
             const maxW = layerMaxW(l);
             const cxm = l.x + l.w / 2, cym = l.y + l.h / 2;
-            l.w = 20 + (maxW - 20) * (Number(v) / 100);
+            l.w = designSnapHeight(l, 20 + (maxW - 20) * (Number(v) / 100), 3);
             l.h = l.w / layerAspect(l);
             l.x = cxm - l.w / 2; l.y = cym - l.h / 2;
             clampLayer(l);
             designChanged();
             renderDesignLayers();
+            designSnapFlash(l);
         }
         // rotate about the picture's own center
         function designerRotateTo(deg) {
@@ -3446,9 +4134,30 @@
             l.x = (A.W - l.w) / 2; l.y = A.top + ((A.H - A.top - A.bottom) - l.h) / 2;
             clampLayer(l); designChanged(); renderDesignLayers();
         }
-        function designerFitLayer() {
+        function designerFitLayer() {   // as big as possible inside the safe (dashed) print area
             const l = designLayers.find(x => x.id === designSel); if (!l) return;
-            l.w = 99999; clampLayer(l); designerCenterLayer(); updateLayerBar();
+            l.w = layerMaxW(l, true); l.h = l.w / layerAspect(l); designerCenterLayer(); updateLayerBar();
+        }
+        function designerFillCanvas() { // as big as allowed on the whole design surface (up to half way into the danger zone)
+            const l = designLayers.find(x => x.id === designSel); if (!l) return;
+            l.w = layerMaxW(l); l.h = l.w / layerAspect(l); designerCenterLayer(); updateLayerBar();
+        }
+        function designerOriginalSize() { // the size the picture had when it was added
+            const l = designLayers.find(x => x.id === designSel); if (!l) return;
+            const u0 = l.u0 || (l.w / l.cw), cxm = l.x + l.w / 2, cym = l.y + l.h / 2;
+            l.w = l.cw * u0; l.h = l.w / layerAspect(l); l.x = cxm - l.w / 2; l.y = cym - l.h / 2;
+            clampLayer(l); designChanged(); renderDesignLayers(); updateLayerBar();
+        }
+        function designerDuplicateLayer() {
+            const src = designLayers.find(x => x.id === designSel); if (!src) return;
+            const msg = document.getElementById('designMessage');
+            if (designLayers.length >= DESIGN_MAX_LAYERS) { if (msg) msg.textContent = 'You can add up to ' + DESIGN_MAX_LAYERS + ' pictures to one design.'; return; }
+            if (msg) msg.textContent = '';
+            const c = Object.assign({}, src, { id: 'L' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), x: src.x + 24, y: src.y + 24 });
+            clampLayer(c);
+            designLayers.splice(designLayers.indexOf(src) + 1, 0, c);
+            designSel = c.id;
+            designChanged(); renderDesignLayers(); updateLayerBar();
         }
         function designerLayerOrder(dir) {
             const i = designLayers.findIndex(x => x.id === designSel); if (i < 0) return;
@@ -3459,8 +4168,8 @@
         function designerDeleteLayer() {
             const i = designLayers.findIndex(x => x.id === designSel); if (i < 0) return;
             const l = designLayers[i];
-            try { if (l.url && l.url.indexOf('blob:') === 0) URL.revokeObjectURL(l.url); } catch (e) { /* ignore */ }
             designLayers.splice(i, 1);
+            try { if (l.url && l.url.indexOf('blob:') === 0 && !designLayers.some(o => o.url === l.url)) URL.revokeObjectURL(l.url); } catch (e) { /* ignore */ }
             designSel = designLayers.length ? designLayers[designLayers.length - 1].id : null;
             designChanged(); renderDesignLayers(); updateLayerBar();
         }
@@ -3501,7 +4210,7 @@
                     const l = { id: 'L' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), url: url, img: img, nw: img.naturalWidth, nh: img.naturalHeight, cx0: 0, cy0: 0, cw: img.naturalWidth, ch: img.naturalHeight, rot: 0, x: 0, y: 0, w: 0, h: 0 };
                     const asp = layerAspect(l);
                     const maxW = Math.min((A.W - 2 * A.side) * 0.6, (A.H - A.top - A.bottom) * 0.9 * asp);
-                    l.w = maxW; l.h = l.w / asp;
+                    l.w = maxW; l.h = l.w / asp; l.u0 = l.w / l.cw;
                     const off = (designLayers.length % 5) * 18;
                     l.x = (A.W - l.w) / 2 + off; l.y = A.top + ((A.H - A.top - A.bottom) - l.h) / 2 + off;
                     clampLayer(l);
@@ -3519,6 +4228,13 @@
                 if (!designerOpen) return;
                 const stage = document.getElementById('designStage');
                 if (!stage || !stage.contains(e.target)) return;
+                const menuBtn = e.target.closest('.dl-menu-btn');
+                if (menuBtn) {
+                    e.preventDefault(); e.stopPropagation();
+                    const mid = menuBtn.dataset.layer;
+                    if (mid) { if (designMenuFor === mid) designerCloseMenu(); else designerOpenMenu(mid); }
+                    return;
+                }
                 const resetBtn = e.target.closest('.dl-reset');
                 if (resetBtn) { e.preventDefault(); e.stopPropagation(); designerRotateTo(0); return; }
                 const handle = e.target.closest('.dl-handle');
@@ -3570,6 +4286,7 @@
                         l.rot = normRot(ang);
                     } else if (!s.corner) {
                         l.x = s.x + (ev.clientX - s.px) * k; l.y = s.y + (ev.clientY - s.py) * k;
+                        designSnapMove(l, 7 * k);
                     } else {
                         // the opposite corner stays where it is
                         const sx = s.corner.indexOf('r') >= 0 ? 1 : -1, sy = s.corner.indexOf('b') >= 0 ? 1 : -1;
@@ -3578,7 +4295,7 @@
                         const p = toDesign(ev);
                         const vx = p.x - opp.x, vy = p.y - opp.y;
                         const dx = sx * (vx * cs + vy * sn), dy = sy * (-vx * sn + vy * cs);
-                        const w = Math.max(20, (dx * asp * asp + dy * asp) / (asp * asp + 1));
+                        const w = designSnapHeight(l, Math.max(20, (dx * asp * asp + dy * asp) / (asp * asp + 1)), 7 * k);
                         const h = w / asp;
                         const ox = sx * w / 2, oy = sy * h / 2;
                         const nc = { x: opp.x + ox * cs - oy * sn, y: opp.y + ox * sn + oy * cs };
@@ -3587,12 +4304,14 @@
                     clampLayer(l);
                     const el = document.querySelector('#designLayers .design-layer[data-id="' + l.id + '"]');
                     if (el) el.style.cssText = designLayerStyle(l, designLayers.indexOf(l));
+                    designSnapShow(l); designRenderMenuBtns();
                     if (s.rotate) { const lab = el && el.querySelector('.dl-angle'); if (lab) { lab.firstElementChild.textContent = Math.round(l.rot) + '°'; lab.style.transform = 'rotate(' + (-l.rot) + 'deg)'; }  }
                 };
                 const up = () => {
                     window.removeEventListener('pointermove', move);
                     window.removeEventListener('pointerup', up);
                     window.removeEventListener('pointercancel', up);
+                    designSnapHide();
                     designChanged(); updateLayerBar();
                 };
                 window.addEventListener('pointermove', move);
@@ -3607,6 +4326,7 @@
                 const l = designLayers.find(x => x.id === designSel);
                 if (!l) return;
                 const step = e.shiftKey ? 10 : 1;
+                if ((e.ctrlKey || e.metaKey) && (e.key === 'd' || e.key === 'D')) { e.preventDefault(); designerDuplicateLayer(); return; }
                 if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); designerDeleteLayer(); }
                 else if (e.key === 'ArrowLeft') { e.preventDefault(); l.x -= step; }
                 else if (e.key === 'ArrowRight') { e.preventDefault(); l.x += step; }
@@ -5598,7 +6318,7 @@
         const FIXED_ADMIN_TABS = {
             priceTab: 'btnTabPrice', discountsTab: 'btnTabDiscounts', textsTab: 'btnTabTexts', reviewsTab: 'btnTabReviews',
             paymentsTab: 'btnTabPayments', ordersTab: 'btnTabOrders', securityTab: 'btnTabSecurity', publishTab: 'btnTabPublish',
-            addMugTab: 'btnTabAddMug', showcaseTab: 'btnTabShowcase', designTab: 'btnTabDesign', visitsTab: 'btnTabVisits', faqTab: 'btnTabFaq'
+            addMugTab: 'btnTabAddMug', showcaseTab: 'btnTabShowcase', designTab: 'btnTabDesign', visitsTab: 'btnTabVisits', faqTab: 'btnTabFaq', shopTab: 'btnTabShop'
         };
 
         function adminTabIds() {
@@ -5644,6 +6364,7 @@
             if (tabId === 'visitsTab') refreshVisitStats();
             if (tabId === 'faqTab') renderAdminFaq();
             if (tabId === 'addMugTab') renderMugOrderAdmin();
+            if (tabId === 'shopTab') renderShopAdmin();
             if (tabId === 'reviewsTab') { renderAdminReviewsList(); if (SERVER_MODE) loadCustomerReviewsAdmin(); }
             if (tabId === 'textsTab') renderTextFields();   // never show stale values (e.g. after a mug was renamed)
             if (tabId.indexOf('mugTab_') === 0) syncMugFields(parseInt(tabId.slice(7), 10));
