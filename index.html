@@ -629,24 +629,6 @@
                 
             </div>
 
-            <div id="designLayerBar" class="hidden p-4 bg-white border border-gray-200 rounded-2xl flex flex-wrap items-center gap-3">
-                <span class="text-xs font-extrabold text-gray-700">Selected picture</span>
-                <label class="text-xs font-bold text-gray-500" for="designSizeSlider">Size</label>
-                <input type="range" id="designSizeSlider" min="0" max="100" value="50" oninput="designerSliderChange(this.value)" class="w-40">
-                <span class="text-xs font-bold text-gray-500">Rotate</span>
-                <button onclick="designerRotateBy(-90)" class="px-3 py-2 rounded-lg bg-gray-100 hover:bg-gray-200 text-xs font-bold" title="Rotate exactly 90 degrees to the left">⟲ 90°</button>
-                <button onclick="designerRotateBy(90)" class="px-3 py-2 rounded-lg bg-gray-100 hover:bg-gray-200 text-xs font-bold" title="Rotate exactly 90 degrees to the right">⟳ 90°</button>
-                <button onclick="openCrop()" class="px-3 py-2 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold">✂️ Crop</button>
-                <span class="hidden sm:block w-px h-6 bg-gray-200"></span>
-                <button onclick="designerCenterLayer()" class="px-3 py-2 rounded-lg bg-gray-100 hover:bg-gray-200 text-xs font-bold">Center</button>
-                <button onclick="designerFitLayer()" class="px-3 py-2 rounded-lg bg-gray-100 hover:bg-gray-200 text-xs font-bold" title="As big as possible inside the safe (dashed) print area">Fit to print area</button>
-                <button onclick="designerFillCanvas()" class="px-3 py-2 rounded-lg bg-gray-100 hover:bg-gray-200 text-xs font-bold" title="As big as allowed on the whole design surface (up to half way into the danger zone)">Fit to whole canvas</button>
-                <button onclick="designerOriginalSize()" class="px-3 py-2 rounded-lg bg-gray-100 hover:bg-gray-200 text-xs font-bold" title="Back to the size the picture had when you added it">Original size</button>
-                <button onclick="designerDuplicateLayer()" class="px-3 py-2 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold" title="Make a copy of this picture (Ctrl/Cmd + D)">⧉ Duplicate</button>
-                <button onclick="designerLayerOrder(1)" class="px-3 py-2 rounded-lg bg-gray-100 hover:bg-gray-200 text-xs font-bold">Bring forward</button>
-                <button onclick="designerLayerOrder(-1)" class="px-3 py-2 rounded-lg bg-gray-100 hover:bg-gray-200 text-xs font-bold">Send back</button>
-                <button onclick="designerDeleteLayer()" class="px-3 py-2 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 text-xs font-bold">Delete</button>
-            </div>
 
             <div id="designCropBar" class="hidden p-4 bg-white border-2 border-indigo-300 rounded-2xl space-y-3">
                 <p class="text-xs font-extrabold text-indigo-800">✂️ Crop: drag the round handles on the picture (on the print area above) to cut away the parts you do not want. The faded part is what will be removed.</p>
@@ -680,11 +662,12 @@
                 </div>
                 <div class="space-y-2">
                     <p class="text-sm font-bold text-gray-900">Mug color</p>
-                    <div id="designColorBtns" class="flex flex-wrap gap-3"></div>
+                    <button type="button" onclick="openDesignPreview()" class="px-6 py-3 rounded-2xl bg-white border-2 border-rose-300 hover:bg-rose-50 text-rose-700 text-sm font-bold">🎨 Choose color</button>
+                    <div id="designColorBtns" class="hidden"></div>
                 </div>
                 <p id="designPriceText" class="text-xs text-gray-500"></p>
                 <p id="designPromoNote" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs font-bold text-amber-900"></p>
-                <p class="text-[11px] text-gray-500">You can add the same design in several colors and sizes: pick a color and size, click Add to Cart, then pick another. After you pay, your design file is sent to us and we make your mug.</p>
+                <p class="text-[11px] text-gray-500">You can add the same design in several colors and sizes: pick a color and size (Choose color), click Add to Cart, then pick another. After you pay, your design file is sent to us and we make your mug.</p>
             </div>
         </main>
 
@@ -1502,7 +1485,12 @@
             cambridgeblue: { '11': ['front', 'right', 'left'], '15': ['front', 'right', 'left'] },
             blue: { '11': ['front', 'right', 'left'], '15': ['front', 'right', 'left'] },
             pink: { '11': ['front', 'right', 'left'], '15': ['front', 'right', 'left'] },
-            white: { '11': ['front', 'right', 'left'], '15': ['front', 'right', 'left'] }
+            white: { '11': ['right@studio', 'left@desk'], '15': ['right@studio', 'left@desk'] }
+        };
+        // the white mug uses two product photos; their own calibration (% of the photo)
+        const DESIGN_CATALOG_CAL_WHITE = {
+            studio: { cx: 40.9, r: 24.1, center: 81.4, topC: 25.8, topS: 20.4, botC: 85, botS: 76.9 },
+            desk: { cx: 41.7, r: 14.4, center: 18.5, topC: 49.5, topS: 47.3, botC: 85.6, botS: 83.5 }
         };
         // calibration of the photos (% of the photo). The 15 oz mug is taller, so its printed area ends higher up.
         const DESIGN_CATALOG_CAL = {
@@ -1860,7 +1848,7 @@
                     });
                 }
                 if (typeof designerEnabled === 'function' && designerEnabled()) {
-                    cards.push({ cat: 'mugs', name: 'Custom Design Mug', desc: 'Upload your pictures and design your own mug', img: 'mugs/white-11-right.jpg', price: 'From ' + shopMoney(designerPrice('11')), act: 'openDesigner()' });
+                    cards.push({ cat: 'mugs', name: 'Custom Design Mug', desc: 'Upload your pictures and design your own mug', img: 'mugs/white-11-studio.jpg', price: 'From ' + shopMoney(designerPrice('11')), act: 'openDesigner()' });
                 }
             } catch (e) { /* the shop works without the mug cards */ }
             return cards;
@@ -2463,13 +2451,17 @@
         // view = { image, preset, label, cx, r, topC, topS, botC, botS, center, arc }  (numbers are % of the mug photo, see Admin > Custom Design)
         function catalogViews(colorId, size) {
             const sides = ((DESIGN_CATALOG_PHOTOS[colorId] || {})[size]) || [];
-            return sides.map(side => Object.assign({
-                image: 'mugs/' + colorId + '-' + size + '-' + side + '.jpg', preset: side, label: DESIGN_CATALOG_LABELS[side], arc: 286
-            }, DESIGN_CATALOG_CAL[size].common, DESIGN_CATALOG_CAL[size][side]));
+            return sides.map(entry => {
+                const parts = String(entry).split('@'), side = parts[0], tag = parts[1] || '';
+                const own = tag ? DESIGN_CATALOG_CAL_WHITE[tag] : null;
+                return Object.assign({
+                    image: 'mugs/' + colorId + '-' + size + '-' + (tag || side) + '.jpg', preset: side, label: DESIGN_CATALOG_LABELS[side], arc: 286
+                }, DESIGN_CATALOG_CAL[size].common, DESIGN_CATALOG_CAL[size][side], own || {});
+            });
         }
         function catalogColor(c) { return { id: c.id, name: c.name, swatch: c.swatch, views: { '11': catalogViews(c.id, '11'), '15': catalogViews(c.id, '15') } }; }
         function defaultDesigner() {
-            return { enabled: true, price: 29.99, extra15: 3.8, catalogVersion: 6, colors: DESIGN_COLOR_CATALOG.map(catalogColor) };
+            return { enabled: true, price: 29.99, extra15: 3.8, catalogVersion: 7, colors: DESIGN_COLOR_CATALOG.map(catalogColor) };
         }
         // Adds the catalog colors / photos to settings saved by an older version (only photos that are empty or the old built-in samples are replaced)
         function mergeDesignCatalog(colors) {
@@ -2524,8 +2516,8 @@
                 enabled: d.enabled !== false,
                 price: (typeof d.price === 'number' && d.price > 0) ? Math.round(d.price * 100) / 100 : 29.99,
                 extra15: ver < 5 && !(d.extra15 > 0) ? 3.8 : ((typeof d.extra15 === 'number' && d.extra15 >= 0) ? Math.round(d.extra15 * 100) / 100 : 0),   // 15 oz costs $3.80 more (set once; change it in Admin > Custom Design)
-                catalogVersion: 6,
-                colors: ver < 6 ? mergeDesignCatalog(colors) : colors
+                catalogVersion: 7,
+                colors: ver < 7 ? mergeDesignCatalog(colors) : colors
             };
             return st;
         }
@@ -4095,14 +4087,8 @@
 
         function normRot(a) { a = ((a % 360) + 360) % 360; return a > 180 ? a - 360 : a; }
         function updateLayerBar() {
-            const bar = document.getElementById('designLayerBar');
-            if (!bar) return;
-            const l = designLayers.find(x => x.id === designSel);
-            bar.classList.toggle('hidden', !l);
+                        const l = designLayers.find(x => x.id === designSel);
             document.getElementById('designLayerCount').textContent = designLayers.length + ' / ' + DESIGN_MAX_LAYERS + ' pictures · designer build 09-12-2026';
-            if (!l) return;
-            const maxW = layerMaxW(l);
-            document.getElementById('designSizeSlider').value = Math.max(0, Math.min(100, Math.round((l.w - 20) / Math.max(1, maxW - 20) * 100)));
         }
 
         function designerSliderChange(v) {
@@ -4207,7 +4193,7 @@
                 try {
                     const { url, img } = await readUserPicture(f);
                     const A = DESIGN_AREA;
-                    const l = { id: 'L' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), url: url, img: img, nw: img.naturalWidth, nh: img.naturalHeight, cx0: 0, cy0: 0, cw: img.naturalWidth, ch: img.naturalHeight, rot: 0, x: 0, y: 0, w: 0, h: 0 };
+                    const l = { id: 'L' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), url: url, img: img, file: f, nw: img.naturalWidth, nh: img.naturalHeight, cx0: 0, cy0: 0, cw: img.naturalWidth, ch: img.naturalHeight, rot: 0, x: 0, y: 0, w: 0, h: 0 };
                     const asp = layerAspect(l);
                     const maxW = Math.min((A.W - 2 * A.side) * 0.6, (A.H - A.top - A.bottom) * 0.9 * asp);
                     l.w = maxW; l.h = l.w / asp; l.u0 = l.w / l.cw;
@@ -4355,7 +4341,7 @@
             const l = designLayers.find(x => x.id === designSel); if (!l) return;
             cropLayerId = l.id; cropRatio = 0;
             cropBackup = { cx0: l.cx0, cy0: l.cy0, cw: l.cw, ch: l.ch, x: l.x, y: l.y, w: l.w, h: l.h };
-            document.getElementById('designLayerBar').classList.add('hidden');
+            
             document.getElementById('designCropBar').classList.remove('hidden');
             document.getElementById('designStage').classList.add('cropping');
             cropRatioButtons(); renderDesignLayers();
@@ -4514,6 +4500,7 @@
                     currentDesignId = 'D' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
                     const printBlob = await canvasToBlob(buildDesignCanvas(3, '#ffffff'), 'image/jpeg', 0.92);
                     await idbPut('print:' + currentDesignId, printBlob);
+                    try { await designStoreOriginals(currentDesignId); } catch (e) { console.warn('Could not keep the original pictures', e); }
                     designDirty = false;
                 }
                 const lineKey = currentDesignId + '|' + col.id + '|' + designSize;
@@ -4591,10 +4578,39 @@
         }
         function hideDesignUploadOverlay() { document.getElementById('designUploadOverlay').classList.add('hidden'); }
 
+        // the pictures exactly as the customer uploaded them (full quality), kept until the order is paid
+        async function designStoreOriginals(designId) {
+            const files = [];
+            designLayers.forEach(l => { if (l.file && files.indexOf(l.file) < 0) files.push(l.file); });
+            const meta = [];
+            for (let i = 0; i < files.length; i++) {
+                const f = files[i], key = 'orig:' + designId + ':' + i;
+                await idbPut(key, f);
+                meta.push({ key: key, name: String(f.name || ('picture-' + (i + 1))).slice(0, 80), type: f.type || '' });
+            }
+            await idbPut('origmeta:' + designId, meta);
+        }
+        async function designUploadOriginals(order, designId) {
+            const meta = (await idbGet('origmeta:' + designId)) || [], list = [];
+            let failed = 0;
+            for (let i = 0; i < meta.length; i++) {
+                const m = meta[i];
+                try {
+                    const blob = await idbGet(m.key);
+                    if (!blob) throw new Error('missing');
+                    const t = String(m.type || blob.type || '').toLowerCase(), nm = String(m.name || '').toLowerCase();
+                    const ext = /heic/.test(t + nm) ? 'heic' : /heif/.test(t + nm) ? 'heif' : /webp/.test(t) ? 'webp' : /gif/.test(t) ? 'gif' : /png/.test(t) ? 'png' : 'jpg';
+                    const url = await uploadWithRetry('orders/' + order.id + '/' + randomHex(16) + '-original-' + (i + 1) + '.' + ext, blob);
+                    list.push({ url: url, name: m.name });
+                } catch (e) { failed++; }
+            }
+            return { list: list, failed: failed };
+        }
+
         // uploads every custom design of the order; fills item.design = { printUrl, previewUrl } (or item.designError)
         async function uploadDesignFiles(order) {
             let failures = 0;
-            const printUrls = {};
+            const printUrls = {}, originals = {};
             let n = 0;
             for (const it of order.items) {
                 if (!it.custom) continue;
@@ -4607,14 +4623,18 @@
                     }
                     const pv = await idbGet('preview:' + it.lineKey);
                     const previewUrl = pv ? await uploadWithRetry('orders/' + order.id + '/' + randomHex(16) + '-preview-' + n + '.jpg', pv) : '';
-                    it.design = { printUrl: printUrls[it.designId], previewUrl: previewUrl };
+                    if (!originals[it.designId]) { try { originals[it.designId] = await designUploadOriginals(order, it.designId); } catch (e) { originals[it.designId] = { list: [], failed: 1 }; } }
+                    it.design = { printUrl: printUrls[it.designId], previewUrl: previewUrl, originals: originals[it.designId].list, originalsFailed: originals[it.designId].failed };
                 } catch (e) {
                     it.designError = String((e && e.message) || e);
                     failures++;
                 }
             }
             if (failures === 0) {
-                for (const it of order.items) if (it.custom) { await idbDelete('print:' + it.designId); await idbDelete('preview:' + it.lineKey); }
+                for (const it of order.items) if (it.custom) {
+                    await idbDelete('print:' + it.designId); await idbDelete('preview:' + it.lineKey);
+                    try { const mt = (await idbGet('origmeta:' + it.designId)) || []; for (const m of mt) await idbDelete(m.key); await idbDelete('origmeta:' + it.designId); } catch (e) { /* ignore */ }
+                }
             }
             return failures;
         }
@@ -5394,6 +5414,8 @@
                             '<div class="space-y-1"><p class="text-[10px] font-extrabold uppercase tracking-wider text-indigo-700">🎨 Custom design</p>' +
                             (pu ? '<a href="' + pu + '" target="_blank" rel="noopener" download class="block text-xs font-bold text-indigo-700 underline">Download print file (JPG)</a>' : '<p class="text-xs font-bold text-red-600">Print file not received' + (i.designError ? ' (' + escapeHtml(i.designError) + ')' : '') + '</p>') +
                             (vu ? '<a href="' + vu + '" target="_blank" rel="noopener" download class="block text-xs font-bold text-indigo-700 underline">Download preview (JPG)</a>' : '') +
+                            ((i.design && Array.isArray(i.design.originals)) ? i.design.originals.map((og, gi) => { const ou = safeDesignUrl(og && og.url); return ou ? '<a href="' + ou + '?download=' + encodeURIComponent(og.name || ('original-' + (gi + 1))) + '" target="_blank" rel="noopener" download class="block text-xs font-bold text-emerald-700 underline">⬇ Original picture ' + (gi + 1) + ' (full quality): ' + escapeHtml(og.name || '') + '</a>' : ''; }).join('') : '') +
+                            ((i.design && i.design.originalsFailed) ? '<p class="text-[11px] font-bold text-amber-700">' + escapeHtml(i.design.originalsFailed) + ' original picture(s) could not be sent - ask the customer for them, or run the storage update SQL.</p>' : '') +
                             '</div></div>';
                     }
                     return line;
@@ -5670,6 +5692,7 @@
                     if (i.design && i.design.printUrl) {
                         L.push('   CUSTOM DESIGN - print file (JPG): ' + i.design.printUrl);
                         if (i.design.previewUrl) L.push('   CUSTOM DESIGN - preview (JPG): ' + i.design.previewUrl);
+                        (i.design.originals || []).forEach((og, gi) => L.push('   CUSTOM DESIGN - ORIGINAL picture ' + (gi + 1) + ' (full quality, ' + (og.name || '') + '): ' + og.url));
                     } else {
                         L.push('   !!! CUSTOM DESIGN FILES NOT RECEIVED' + (i.designError ? ' (' + i.designError + ')' : '') + ' - contact the customer !!!');
                     }
