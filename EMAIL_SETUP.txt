@@ -1,0 +1,13 @@
+ORDER RECEIVED EMAIL - one-time setup (do it once for each Supabase project)
+
+1. Gmail: turn on 2-step verification for linescoloringpages@gmail.com, then create an
+   "App password" (Google Account > Security > App passwords). Copy the 16 letters.
+2. Supabase > Edge Functions > "Deploy a new function" > "Via editor".
+   Name: order-email   (exactly)
+   Paste the whole file  supabase/functions/order-email/index.ts  and click Deploy.
+3. Supabase > Edge Functions > Secrets (or Project Settings > Edge Functions) add:
+   GMAIL_USER          = linescoloringpages@gmail.com
+   GMAIL_APP_PASSWORD  = the 16-letter app password
+   STORE_NAME          = your store name (optional)
+4. Done. After every order the customer gets "Your order has been received".
+   In Admin > Orders each order shows whether the email was sent, with a "Send again" button.

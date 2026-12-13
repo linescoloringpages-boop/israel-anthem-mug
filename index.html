@@ -5388,10 +5388,11 @@
                 const txLabel = pay.method === 'PayPal' ? 'PayPal Transaction ID:' : 'Transaction Hash (TxID) / Proof of Transfer:';
                 const nf = o.notify;
                 const resendBtn = ' <button onclick="resendOrderEmail(\'' + escapeHtml(o.id) + '\')" class="underline font-extrabold">Resend email</button>';
-                const notifyHtml = !nf ? '' :
+                const rcHtml = '<p class="text-[11px] font-bold ' + (o.confirmationSentAt ? 'text-emerald-700' : 'text-gray-500') + '">' + (o.confirmationSentAt ? '✉️ "Order received" email sent to the customer (' + escapeHtml(new Date(o.confirmationSentAt).toLocaleString()) + ')' : '✉️ "Order received" email not sent yet') + ' <button onclick="resendReceivedEmail(\'' + escapeHtml(o.id) + '\')" class="underline font-extrabold">' + (o.confirmationSentAt ? 'Send again' : 'Send now') + '</button></p>';
+                const notifyHtml = rcHtml + (!nf ? '' :
                     nf.status === 'sent' ? '<p class="text-[11px] font-bold text-emerald-700">📧 Email notification sent</p>' :
                     nf.status === 'failed' ? '<p class="text-[11px] font-bold text-red-600">⚠️ Email notification FAILED (' + escapeHtml(nf.detail || 'unknown error') + ')' + resendBtn + '</p>' :
-                    '<p class="text-[11px] font-bold text-gray-500">No email was sent for this order (notifications were not set up).' + resendBtn + '</p>';
+                    '<p class="text-[11px] font-bold text-gray-500">No email was sent for this order (notifications were not set up).' + resendBtn + '</p>');
                 const pp = pay.paypal;
                 const ppHtml = pp
                     ? '<div class="p-3 rounded-xl bg-blue-50 border border-blue-200 space-y-0.5">' +
@@ -5740,12 +5741,12 @@
 
         // Sends the order to the owner's inbox. Tries twice; the result is stored on the order.
         function notifyOrderByEmail(order, dbSaved) {
+            sendCustomerReceived(order, dbSaved);
             const key = (storeState.orderNotifyKey || '').trim();
             if (!key) {
                 setOrderNotify(order.id, 'skipped', '');
                 return Promise.resolve();
             }
-            sendCustomerConfirmation(order);
             const subject = 'New order ' + order.id + ' - ' + fmtMoney(order.totals.total) + ' (' + order.payment.method + ') - ' + order.customer.name;
             const message = buildOrderEmailText(order, dbSaved);
             const attempt = n => postOrderEmail(key, subject, message)
@@ -5937,6 +5938,31 @@
             const ce = (storeState.texts && storeState.texts.contactEmail) || '';
             L.push('Questions? Contact us' + (ce ? ' at ' + ce : '') + ' and mention your order number.', '', 'Thank you for shopping with ' + storeBrandPlain() + '! 🎁');
             return L.join('\n');
+        }
+        // "Your order has been received": sent by the Supabase function "order-email" (Gmail). Falls back to the Web3Forms autoresponder.
+        function sendCustomerReceived(order, dbSaved, force) {
+            try {
+                if (storeState.customerEmailOff === true && !force) return Promise.resolve();
+                if (!SERVER_MODE || dbSaved === false) return force ? Promise.resolve() : sendCustomerConfirmation(order);
+                const body = JSON.stringify({ orderId: order.id, force: !!force });
+                const call = () => (force
+                    ? sbAuthedFetch('/functions/v1/order-email', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body })
+                    : fetch(SUPABASE_URL + '/functions/v1/order-email', { method: 'POST', headers: sbHeaders(null, { 'Content-Type': 'application/json' }), body: body, keepalive: true })
+                ).then(r => r.json().catch(() => ({})).then(j => { if (!(r.ok && j.ok)) throw new Error(j.error || ('HTTP ' + r.status)); return j; }));
+                return call().catch(() => new Promise(r => setTimeout(r, 2500)).then(call)).catch(err => {
+                    console.error('Order received email failed:', err);
+                    if (force) throw err;
+                    return sendCustomerConfirmation(order);   // the old way (needs Web3Forms Pro), only if the function is not set up
+                });
+            } catch (e) { console.error(e); return Promise.resolve(); }
+        }
+        function resendReceivedEmail(id) {
+            const order = (typeof serverOrders !== 'undefined' && SERVER_MODE ? serverOrders : getOrders()).find(o => o.id === id);
+            if (!order) return;
+            if (!confirm('Send the "Your order has been received" email to ' + ((order.customer && order.customer.email) || 'the customer') + ' now?')) return;
+            sendCustomerReceived(order, true, true)
+                .then(() => { alert('Email sent.'); if (typeof refreshOrdersFromServer === 'function') refreshOrdersFromServer(); })
+                .catch(err => alert('Could not send: ' + ((err && err.message) || err)));
         }
         function sendCustomerConfirmation(order) {
             try {
