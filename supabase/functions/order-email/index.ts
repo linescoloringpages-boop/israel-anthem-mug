@@ -68,10 +68,11 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ ok: false, error: "POST only" }, 405);
   try {
-    const { orderId, force } = await req.json();
+    const { orderId, force, custom } = await req.json();
     if (!/^[A-Za-z0-9_-]{4,60}$/.test(String(orderId || ""))) return json({ ok: false, error: "bad order id" }, 400);
     const url = Deno.env.get("SUPABASE_URL")!, key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const user = Deno.env.get("GMAIL_USER"), pass = Deno.env.get("GMAIL_APP_PASSWORD");
+    const clean = (v: string | undefined) => (v || "").replace(/["'\s]/g, "");   // removes spaces, quotes and line breaks pasted by mistake
+    const user = clean(Deno.env.get("GMAIL_USER")), pass = clean(Deno.env.get("GMAIL_APP_PASSWORD"));
     if (!user || !pass) return json({ ok: false, error: "GMAIL_USER / GMAIL_APP_PASSWORD secrets are not set" }, 500);
     const H = { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json" };
 
@@ -80,9 +81,22 @@ Deno.serve(async (req) => {
     if (!Array.isArray(rows) || !rows.length) return json({ ok: false, error: "order not found" }, 404);
     const o = { ...rows[0].data, id: rows[0].id };
     const admin = jwtRole(req) === "authenticated";
-    if (o.confirmationSentAt && !(force && admin)) return json({ ok: true, already: true });
     const to = String((o.customer && o.customer.email) || "").trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) return json({ ok: false, error: "the order has no valid email" }, 422);
+    if (custom) {
+      // a message written by the store owner in Admin > Orders (only a logged-in admin may use this)
+      if (!admin) return json({ ok: false, error: "admin login required" }, 403);
+      const subj = String(custom.subject || "").slice(0, 200) || `An update about your order ${o.id}`;
+      const body = String(custom.text || "").slice(0, 20000);
+      const st = Deno.env.get("STORE_NAME") || "Our Store";
+      try {
+        const cl = new SMTPClient({ connection: { hostname: "smtp.gmail.com", port: 465, tls: true, auth: { username: user, password: pass } } });
+        await cl.send({ from: `${st} <${user}>`, to, replyTo: user, subject: subj, content: body, html: `<div style="font-family:Arial,sans-serif;font-size:14px;white-space:pre-wrap;color:#222">${esc(body)}</div>` });
+        await cl.close();
+      } catch (e) { return json({ ok: false, error: "send failed: " + String((e as Error).message || e) }, 502); }
+      return json({ ok: true });
+    }
+    if (o.confirmationSentAt && !(force && admin)) return json({ ok: true, already: true });
 
     const store = Deno.env.get("STORE_NAME") || "Our Store", contact = Deno.env.get("CONTACT_EMAIL") || user;
     const mail = buildEmail(o, store, contact);

@@ -279,6 +279,19 @@
         </div>
     </div>
 
+    <!-- Donation block (home page, below all products) -->
+    <section id="homeDonationSection" class="hidden px-4 py-12">
+        <div class="max-w-3xl mx-auto p-6 sm:p-8 rounded-3xl border-2 border-rose-200 bg-rose-50/60 text-center space-y-4">
+            <h3 id="homeDonationTitle" class="text-xl sm:text-2xl font-extrabold text-gray-900"></h3>
+            <p id="homeDonationText" class="text-sm text-gray-600"></p>
+            <div id="homeDonationQuick" class="flex flex-wrap justify-center gap-2"></div>
+            <div class="flex flex-wrap items-center justify-center gap-3">
+                <input type="number" id="homeDonationAmount" min="0" step="0.01" inputmode="decimal" placeholder="Other amount" oninput="setHomeDonation(this.value)" class="w-40 px-3 py-2.5 rounded-xl border border-gray-300 text-sm font-bold bg-white">
+            </div>
+            <p id="homeDonationStatus" class="text-sm font-bold min-h-[1.25rem]"></p>
+        </div>
+    </section>
+
     <!-- Footer -->
     <footer class="bg-gray-900 text-white py-12 border-t border-gray-800">
         <div class="max-w-7xl mx-auto px-6 flex flex-col sm:flex-row items-center justify-between gap-6">
@@ -424,7 +437,7 @@
                     </div>
                     <div id="summaryDonationRow" class="hidden">
                         <div class="flex justify-between text-sm text-gray-600">
-                            <span>Donation 💝</span>
+                            <span>Donation 💝 <button type="button" onclick="chooseDonation(0)" class="text-[11px] underline font-bold text-gray-500 hover:text-red-600">remove</button></span>
                             <span class="font-bold text-gray-900">$<span id="summaryDonationAmount">0.00</span></span>
                         </div>
                     </div>
@@ -470,7 +483,7 @@
                     <!-- Crypto / Digital Currency Accordion Tab -->
                     <div id="cryptoCard" class="border-2 border-gray-200 rounded-2xl bg-white overflow-hidden transition-all shadow-sm">
                         <button onclick="togglePaymentAccordion('crypto')" class="w-full p-4 flex items-center justify-between font-bold text-sm text-indigo-900 text-left">
-                            <span class="flex items-center gap-2">🪙 Digital Currencies (USDC, Ethereum, USDT, Bitcoin)</span>
+                            <span id="cryptoHeaderLabel" class="flex items-center gap-2">🪙 Digital Currencies (USDC, Ethereum, USDT, Bitcoin)</span>
                             <span id="usdcAccordionArrow" class="transform transition-transform font-extrabold">▼</span>
                         </button>
                         <div id="usdcAccordionContent" class="p-4 pt-0 space-y-4 hidden">
@@ -824,6 +837,33 @@
                         </div>
                     </div>
                     <button onclick="saveDonationSettings()" class="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm shadow-md">Save Donation Settings</button>
+                </div>
+                <div class="p-5 bg-rose-50/60 rounded-2xl border border-rose-200 space-y-3">
+                    <h3 class="text-base font-bold text-rose-900">💝 Donation block on the home page</h3>
+                    <p class="text-xs text-rose-900">A separate donation area shown at the bottom of the home page, after all the products. It has its own settings, independent from "Donations at checkout" above. The amount a visitor picks is added to the order total at checkout.</p>
+                    <label class="flex items-center gap-2 text-sm font-bold text-gray-800 cursor-pointer">
+                        <input type="checkbox" id="homeDonationEnabled" class="w-4 h-4 cursor-pointer">
+                        Show the donation block on the home page
+                    </label>
+                    <div>
+                        <label class="text-xs font-bold text-gray-700 block mb-1">Title shown to the visitor</label>
+                        <input type="text" id="homeDonationTitleInput" maxlength="80" class="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm font-bold bg-white">
+                    </div>
+                    <div>
+                        <label class="text-xs font-bold text-gray-700 block mb-1">Explanation (say what the donation is for, if you like)</label>
+                        <textarea id="homeDonationTextInput" rows="2" maxlength="300" class="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm bg-white"></textarea>
+                    </div>
+                    <div class="flex flex-wrap gap-4">
+                        <div>
+                            <label class="text-xs font-bold text-gray-700 block mb-1">Quick amount buttons ($, separated by commas)</label>
+                            <input type="text" id="homeDonationAmountsInput" placeholder="5, 10, 25" class="w-48 px-3 py-2.5 rounded-xl border border-gray-300 text-sm font-bold bg-white">
+                        </div>
+                        <div>
+                            <label class="text-xs font-bold text-gray-700 block mb-1">Maximum donation ($)</label>
+                            <input type="number" id="homeDonationMaxInput" min="1" step="1" class="w-32 px-3 py-2.5 rounded-xl border border-gray-300 text-sm font-bold bg-white">
+                        </div>
+                    </div>
+                    <button onclick="saveHomeDonationSettings()" class="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm shadow-md">Save Home Donation Block</button>
                 </div>
                 <div class="space-y-4">
                     <h3 class="text-lg font-bold text-gray-900">Shipping Destinations & Rates</h3>
@@ -1659,6 +1699,7 @@
             ensureExtraProducts(st);
             ensureShowcase(st);
             ensureDonation(st);
+            ensureHomeDonation(st);
             ensurePromo(st);
             ensureDesigner(st);
             ensureSizeOptions(st);
@@ -1688,6 +1729,7 @@
             ensureExtraProducts(base);
             ensureShowcase(base);
             ensureDonation(base);
+            ensureHomeDonation(base);
             ensurePromo(base);
             ensureDesigner(base);
             ensureSizeOptions(base);
@@ -1717,6 +1759,7 @@
             ensureExtraProducts(parsed);
             ensureShowcase(parsed);
             ensureDonation(parsed);
+            ensureHomeDonation(parsed);
             ensurePromo(parsed);
             ensureDesigner(parsed);
             ensureSizeOptions(parsed);
@@ -2446,6 +2489,97 @@
             return st;
         }
 
+
+        // ================= Donation block on the home page (separate settings from the checkout donation) =================
+        // storeState.homeDonation = { enabled, title, text, amounts, max }. The amount a visitor picks here is added to the order total at checkout.
+        function ensureHomeDonation(st) {
+            const d = (st.homeDonation && typeof st.homeDonation === 'object') ? st.homeDonation : {};
+            const max = (typeof d.max === 'number' && isFinite(d.max) && d.max >= 1) ? Math.round(d.max * 100) / 100 : 1000;
+            const amounts = (Array.isArray(d.amounts) ? d.amounts : [5, 10, 25])
+                .map(Number).filter(n => isFinite(n) && n > 0 && n <= max)
+                .map(n => Math.round(n * 100) / 100)
+                .filter((n, i, a) => a.indexOf(n) === i).slice(0, 6);
+            st.homeDonation = {
+                enabled: d.enabled !== false,
+                title: (typeof d.title === 'string' && d.title.trim()) ? d.title.trim().slice(0, 80) : 'Support our cause 💝',
+                text: (typeof d.text === 'string') ? d.text.trim().slice(0, 300) : 'Want to give a little extra? Choose an amount and it will be added to your order at checkout.',
+                amounts: amounts,
+                max: max
+            };
+            return st;
+        }
+        let homeDonationPending = 0;
+        function renderHomeDonation() {
+            const sec = document.getElementById('homeDonationSection');
+            const d = storeState.homeDonation;
+            if (!sec || !d) return;
+            sec.classList.toggle('hidden', !d.enabled);
+            if (!d.enabled) return;
+            document.getElementById('homeDonationTitle').textContent = d.title;
+            const txt = document.getElementById('homeDonationText');
+            txt.textContent = d.text; txt.classList.toggle('hidden', !d.text);
+            const q = document.getElementById('homeDonationQuick');
+            q.innerHTML = d.amounts.map(a => '<button type="button" onclick="chooseHomeDonation(' + a + ')" data-amount="' + a + '" class="px-5 py-2.5 rounded-xl border-2 text-sm font-bold transition-all">$' + Number(a).toFixed(a % 1 === 0 ? 0 : 2) + '</button>').join('');
+            q.querySelectorAll('button').forEach(b => {
+                const on = homeDonationPending > 0 && Math.abs(Number(b.dataset.amount) - homeDonationPending) < 0.005;
+                b.className = 'px-5 py-2.5 rounded-xl border-2 text-sm font-bold transition-all ' + (on ? 'bg-rose-600 text-white border-rose-600' : 'bg-white text-rose-800 border-rose-200 hover:bg-rose-100');
+            });
+            const st = document.getElementById('homeDonationStatus');
+            if (homeDonationPending > 0) {
+                st.innerHTML = '💝 Thank you! <b>$' + homeDonationPending.toFixed(2) + '</b> will be added to your order at checkout. <button type="button" onclick="chooseHomeDonation(0)" class="underline font-bold">Remove</button>';
+                st.className = 'text-sm font-bold text-rose-800 min-h-[1.25rem]';
+            }
+        }
+        function setHomeDonation(raw) {
+            const st = document.getElementById('homeDonationStatus');
+            const max = storeState.homeDonation ? storeState.homeDonation.max : 1000;
+            let v = parseFloat(raw), err = '';
+            if (raw === '' || raw == null || isNaN(v)) v = 0;
+            else if (v < 0) { err = 'Please enter a positive amount.'; v = 0; }
+            else if (v > max) { err = 'The maximum donation is $' + max.toFixed(max % 1 === 0 ? 0 : 2) + '.'; v = 0; }
+            else v = Math.round(v * 100) / 100;
+            homeDonationPending = v;
+            renderHomeDonation();
+            if (err) { st.textContent = err; st.className = 'text-sm font-bold text-red-600 min-h-[1.25rem]'; }
+            else if (!v) { st.textContent = ''; }
+        }
+        function chooseHomeDonation(amount) {
+            const input = document.getElementById('homeDonationAmount');
+            if (input) input.value = '';
+            setHomeDonation(amount > 0 ? String(amount) : '');
+        }
+        function syncHomeDonationFields() {
+            const d = storeState.homeDonation; if (!d) return;
+            const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+            const en = document.getElementById('homeDonationEnabled'); if (en) en.checked = d.enabled;
+            set('homeDonationTitleInput', d.title); set('homeDonationTextInput', d.text);
+            set('homeDonationAmountsInput', d.amounts.join(', ')); set('homeDonationMaxInput', d.max);
+        }
+        function saveHomeDonationSettings() {
+            const max = parseFloat(document.getElementById('homeDonationMaxInput').value);
+            if (isNaN(max) || max < 1) { alert('The maximum donation must be at least $1.'); return; }
+            const amounts = [];
+            for (const part of document.getElementById('homeDonationAmountsInput').value.split(',').map(x => x.trim()).filter(Boolean)) {
+                const n = parseFloat(part);
+                if (isNaN(n) || n <= 0) { alert('"' + part + '" is not a valid amount. Type amounts like 5, 10, 25.'); return; }
+                if (n > max) { alert('The amount $' + n + ' is higher than the maximum donation ($' + max + ').'); return; }
+                amounts.push(n);
+            }
+            if (amounts.length > 6) { alert('Please use at most 6 quick amount buttons.'); return; }
+            const title = document.getElementById('homeDonationTitleInput').value.trim();
+            if (!title) { alert('Please type a title for the donation block.'); return; }
+            storeState.homeDonation = {
+                enabled: document.getElementById('homeDonationEnabled').checked, title: title,
+                text: document.getElementById('homeDonationTextInput').value.trim(), amounts: amounts, max: max
+            };
+            ensureHomeDonation(storeState);
+            saveStoreState(storeState);
+            syncHomeDonationFields();
+            homeDonationPending = 0;
+            renderHomeDonation();
+            alert(storeState.homeDonation.enabled ? 'Home page donation block saved.' : 'Saved. The home page donation block is switched off, so visitors do not see it.');
+        }
+
         // ================= Create Your Own Design: settings =================
         // storeState.designer = { enabled, price, extra15, colors: [ { id, name, swatch, views: { '11': [view], '15': [view] } } ] }
         // view = { image, preset, label, cx, r, topC, topS, botC, botS, center, arc }  (numbers are % of the mug photo, see Admin > Custom Design)
@@ -2797,6 +2931,7 @@
             try { renderShop(); } catch (e) { console.error(e); }
             renderShowcase();
             renderDonationBox();
+            renderHomeDonation();
             updateDesignerButton();
             syncDesignerFromHash();
 
@@ -3055,9 +3190,9 @@
                 closeCheckout();
                 alert('Your design files are no longer saved in this browser (the browser data was cleared), so the design mugs were removed from your cart. Please create your design again.');
             });
-            checkoutDonation = 0;
+            checkoutDonation = homeDonationPending > 0 ? homeDonationPending : 0;   // a donation picked on the home page carries over
             const donationInput = document.getElementById('donationAmount');
-            if (donationInput) donationInput.value = '';
+            if (donationInput) donationInput.value = checkoutDonation > 0 ? String(checkoutDonation) : '';
             const donationErr = document.getElementById('donationError');
             if (donationErr) donationErr.textContent = '';
             getCartState();
@@ -3200,7 +3335,8 @@
 
         // the donation that really counts (0 when donations are switched off)
         function donationApplied() {
-            return (storeState.donation && storeState.donation.enabled) ? checkoutDonation : 0;
+            const d = storeState.donation, h = storeState.homeDonation;
+            return ((d && d.enabled) || (h && h.enabled && homeDonationPending > 0)) ? checkoutDonation : 0;
         }
 
         function renderDonationBox() {
@@ -3232,7 +3368,7 @@
         // called while the customer types an amount
         function setDonation(raw) {
             const err = document.getElementById('donationError');
-            const max = storeState.donation ? storeState.donation.max : 1000;
+            const max = (storeState.donation && storeState.donation.enabled) ? storeState.donation.max : ((storeState.homeDonation && storeState.homeDonation.max) || 1000);
             let v = parseFloat(raw);
             err.textContent = '';
             if (raw === '' || raw == null || isNaN(v)) {
@@ -3247,6 +3383,8 @@
                 v = Math.round(v * 100) / 100;
             }
             checkoutDonation = v;
+            homeDonationPending = v;
+            try { renderHomeDonation(); } catch (e) {}
             highlightDonationButtons();
             updateCheckoutTotal();
         }
@@ -3359,6 +3497,9 @@
         }
 
         function selectCryptoTab(crypto) {
+            const av = cryptoAvailability();
+            if (!av[crypto]) crypto = ['usdc', 'eth', 'usdt', 'bitcoin'].find(k => av[k]) || '';
+            if (!crypto) return;
             selectedPaymentMethod = crypto;
             lastCryptoTab = crypto;
             const cryptoFields = document.getElementById('cryptoPaymentFields');
@@ -3454,7 +3595,41 @@
             document.getElementById('usdtNetworkNote').innerText = net.note;
         }
 
+        // Only the currencies (and networks) that have an address in Admin > Crypto Wallets are shown to customers.
+        function cryptoAvailability() {
+            const w = storeState.wallets || {};
+            const has = k => !!String(w[k] || '').trim();
+            const usdc = Object.keys(usdcNetworks).filter(t => has(usdcNetworks[t].key));
+            const usdt = Object.keys(usdtNetworks).filter(t => has(usdtNetworks[t].key));
+            return { usdc: usdc.length > 0, usdt: usdt.length > 0, eth: has('eth'), bitcoin: has('btc'), usdcNets: usdc, usdtNets: usdt };
+        }
+        function filterNetworkSelect(selectId, allowed) {
+            const sel = document.getElementById(selectId);
+            if (!sel) return;
+            if (!sel._all) sel._all = Array.from(sel.options).map(o => ({ value: o.value, text: o.textContent }));
+            const keep = sel.value;
+            sel.innerHTML = '';
+            sel._all.filter(o => allowed.indexOf(o.value) !== -1).forEach(o => {
+                const op = document.createElement('option'); op.value = o.value; op.textContent = o.text; sel.appendChild(op);
+            });
+            if (allowed.indexOf(keep) !== -1) sel.value = keep;
+        }
+        function applyCryptoAvailability() {
+            const av = cryptoAvailability();
+            const show = (id, on) => { const el = document.getElementById(id); if (el) el.style.display = on ? '' : 'none'; };
+            show('usdcTabBtn', av.usdc); show('ethTabBtn', av.eth); show('usdtTabBtn', av.usdt); show('bitcoinTabBtn', av.bitcoin);
+            filterNetworkSelect('cryptoTypeSelect', av.usdcNets);
+            filterNetworkSelect('usdtTypeSelect', av.usdtNets);
+            const names = [av.usdc && 'USDC', av.eth && 'Ethereum', av.usdt && 'USDT', av.bitcoin && 'Bitcoin'].filter(Boolean);
+            show('cryptoCard', names.length > 0);
+            const lab = document.getElementById('cryptoHeaderLabel');
+            if (lab && names.length) lab.textContent = '🪙 Digital Currencies (' + names.join(', ') + ')';
+            if (!names.length && selectedPaymentMethod && selectedPaymentMethod !== 'paypal') { try { showPaymentSection('paypal'); } catch (e) {} }
+            else if (names.length && !document.getElementById('usdcAccordionContent').classList.contains('hidden')) selectCryptoTab(lastCryptoTab);
+        }
+
         function refreshWalletDisplays() {
+            applyCryptoAvailability();
             const w = storeState.wallets || {};
             updateCryptoWalletDisplay();
             updateUsdtWalletDisplay();
@@ -3539,6 +3714,7 @@
             storeState.wallets = newWallets;
             saveStoreState(storeState);
             renderWalletFields();
+            refreshWalletDisplays();
             alert('Payment settings and network wallets saved successfully!');
         }
 
@@ -5228,6 +5404,7 @@
                 const orders = getOrders();
                 orders.push(order);
                 saveOrders(orders);
+                homeDonationPending = 0; try { renderHomeDonation(); } catch (e) {}
                 updateOrdersBadge();
                 const finish = () => {
                     if (SERVER_MODE) submitOrderToServer(order).then(ok => notifyOrderByEmail(order, ok));
@@ -5798,6 +5975,15 @@
         function sendRawCustomerEmail(o, subject, text) {
             var key = (storeState.orderNotifyKey || '').trim();
             var em = String((o.customer && o.customer.email) || '').trim();
+            if (SERVER_MODE) {
+                // sent from your Gmail by the Supabase function "order-email"
+                return sbAuthedFetch('/functions/v1/order-email', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ orderId: o.id, custom: { subject: subject, text: text } }) })
+                    .then(function (res) { return res.json().catch(function () { return {}; }).then(function (j) {
+                        if (!(res.ok && j.ok)) throw new Error((j && j.error) || ('HTTP ' + res.status) + ' - is the "order-email" function deployed?');
+                        return j;
+                    }); });
+            }
             if (!key) return Promise.reject(new Error('Add your Web3Forms Access Key in the Publish tab first.'));
             if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) return Promise.reject(new Error('This order has no valid customer email.'));
             return fetch(ORDER_EMAIL_ENDPOINT, {
@@ -5894,7 +6080,7 @@
                         '<button onclick="openOrderEmailInApp(\'' + e(id) + '\')" class="px-4 py-2 rounded-xl text-xs font-bold text-gray-800 bg-gray-100 hover:bg-gray-200 border border-gray-300">Open in my email app</button>' +
                     '</div>' +
                     '<p id="oe_status_' + e(id) + '" class="text-xs font-bold min-h-[1rem]"></p>' +
-                    '<p class="text-[11px] text-gray-500">"Send to customer" uses Web3Forms and needs the <b>Pro plan with Autoresponder</b>. "Open in Gmail" and "Open in my email app" work on any plan: they open a ready email that you send yourself.</p>' +
+                    '<p class="text-[11px] text-gray-500">"Send to customer" sends the email from your Gmail (needs the order-email function set up). "Open in Gmail" and "Open in my email app" work on any plan: they open a ready email that you send yourself.</p>' +
                     (log ? '<ul class="text-[11px] text-gray-600 space-y-1 pt-1 border-t border-gray-100">' + log + '</ul>' : '') +
                 '</div></details>';
         }
@@ -6775,6 +6961,7 @@
             set('donationTextInput', d.text);
             set('donationAmountsInput', d.amounts.join(', '));
             set('donationMaxInput', d.max);
+            syncHomeDonationFields();
         }
 
         function saveDonationSettings() {
