@@ -29,6 +29,14 @@ function buildEmail(o: any, store: string, contact: string) {
   const c = o.customer || {}, t = o.totals || {}, pay = o.payment || {};
   const first = String(c.name || "").trim().split(/\s+/)[0] || "there";
   const items: any[] = Array.isArray(o.items) ? o.items : [];
+  if (!items.length && o.donationOnly) {
+    const amt = money(t.total);
+    const text = `Hi ${first},\n\nThank you for your generous donation of ${amt}! We have received it.\n\nReference: ${o.id}\n` +
+      (pay.method && pay.method !== "PayPal" ? "\nCrypto donations are confirmed by us after the transfer is verified.\n" : "") +
+      `\nQuestions? Reply to this email${contact ? " or write to " + contact : ""} and mention your reference.\n\nWith gratitude,\n${store}`;
+    const html = `<div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:0 auto;color:#222"><h2 style="margin:0 0 4px">Thank you for your donation &#128157;</h2><p style="color:#555">Hi ${esc(first)}, we received your donation of <b>${esc(amt)}</b>.</p><p style="font-size:13px;color:#555">Reference: ${esc(o.id)}</p>${pay.method && pay.method !== "PayPal" ? `<p style="font-size:13px;color:#555">Crypto donations are confirmed by us after the transfer is verified.</p>` : ""}<p style="font-size:13px;color:#555">With gratitude,<br>${esc(store)}</p></div>`;
+    return { text, html, subject: `Thank you for your donation - ${o.id}` };
+  }
   const lines: string[] = [];
   lines.push(`Hi ${first},`, "", "Your order has been received. Thank you!", "");
   lines.push(`Order number: ${o.id}`, "");
@@ -110,7 +118,7 @@ Deno.serve(async (req) => {
     await stamp(new Date().toISOString());
     try {
       const client = new SMTPClient({ connection: { hostname: "smtp.gmail.com", port: 465, tls: true, auth: { username: user, password: pass } } });
-      await client.send({ from: `${store} <${user}>`, to, replyTo: user, subject: `Your order has been received - ${o.id}`, content: mail.text, html: mail.html });
+      await client.send({ from: `${store} <${user}>`, to, replyTo: user, subject: (mail as any).subject || `Your order has been received - ${o.id}`, content: mail.text, html: mail.html });
       await client.close();
     } catch (e) {
       await stamp(null);

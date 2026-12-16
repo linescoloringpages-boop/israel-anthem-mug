@@ -289,6 +289,7 @@
                 <input type="number" id="homeDonationAmount" min="0" step="0.01" inputmode="decimal" placeholder="Other amount" oninput="setHomeDonation(this.value)" class="w-40 px-3 py-2.5 rounded-xl border border-gray-300 text-sm font-bold bg-white">
             </div>
             <p id="homeDonationStatus" class="text-sm font-bold min-h-[1.25rem]"></p>
+            <button type="button" onclick="donateNow()" class="px-8 py-3.5 rounded-2xl text-base font-extrabold text-white bg-rose-600 hover:bg-rose-700 shadow-xl shadow-rose-600/25 transition-all">💝 Donate now</button>
         </div>
     </section>
 
@@ -417,14 +418,14 @@
             <div id="checkoutStep2" class="space-y-6 hidden">
                 <div class="bg-gray-50 p-6 rounded-2xl border border-gray-200 space-y-4">
                     <div class="flex justify-between items-center pb-3 border-b border-gray-200">
-                        <span class="text-sm font-bold text-gray-700">Shipping Address:</span>
+                        <span id="summaryAddrLabel" class="text-sm font-bold text-gray-700">Shipping Address:</span>
                         <button onclick="backToAddressStep()" class="text-xs text-indigo-600 font-bold hover:underline">Edit Address ✏️</button>
                     </div>
                     <p id="summaryAddressText" class="text-sm text-gray-900 font-medium"></p>
                 </div>
 
                 <div class="bg-gray-50 p-6 rounded-2xl border border-gray-200 space-y-4">
-                    <h3 class="text-lg font-bold text-gray-900">Payment & Shipping Breakdown</h3>
+                    <h3 id="summaryBreakdownTitle" class="text-lg font-bold text-gray-900">Payment & Shipping Breakdown</h3>
                     <div id="checkoutItemsSummary" class="space-y-2 max-h-36 overflow-y-auto pr-1 text-xs text-gray-600"></div>
                     <div class="h-px bg-gray-200"></div>
                     <div class="flex justify-between text-sm text-gray-600">
@@ -2939,9 +2940,12 @@
             renderAdminLists();
         }
 
+        // "Donate now": a donation-only checkout (no products, no shipping). The real cart is left untouched.
+        let donateOnly = false, donateStashedCart = null;
         let cartItems = [];
 
         function getCartState() {
+            if (donateOnly) { cartItems = []; return; }
             const saved = localStorage.getItem('anthem_cart_items');
             if (saved) {
                 try { cartItems = JSON.parse(saved); } catch(e) { cartItems = []; }
@@ -2980,6 +2984,7 @@
         }
 
         function saveCartState() {
+            if (donateOnly) return;   // never overwrite the saved cart while a donation checkout is open
             localStorage.setItem('anthem_cart_items', JSON.stringify(cartItems));
             updateCartUI();
         }
@@ -3283,6 +3288,21 @@
         }
 
         function goToPaymentStep() {
+            if (donateOnly) {
+                const dn = document.getElementById('chkName').value.trim(), de = document.getElementById('chkEmail').value.trim();
+                const ag = document.getElementById('chkAgreeTerms');
+                if (ag && !ag.checked) { alert('Please tick the box to confirm that you agree to the Terms of Service and the Privacy Policy.'); return; }
+                if (!dn || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(de)) { alert('Please enter your name and a valid email address.'); return; }
+                document.getElementById('summaryAddressText').innerHTML = '<b>' + escapeHtml(dn) + '</b><br>Email: ' + escapeHtml(de);
+                document.getElementById('checkoutStep1').classList.add('hidden');
+                document.getElementById('checkoutStep2').classList.remove('hidden');
+                donateTitles(2);
+                updateCheckoutTotal();
+                renderDonationBox();
+                updateCheckoutTotal();
+                showPaymentSection('paypal');
+                return;
+            }
             const name = document.getElementById('chkName').value.trim();
             const email = document.getElementById('chkEmail').value.trim();
             const street = document.getElementById('chkStreet').value.trim();
@@ -3324,10 +3344,65 @@
         }
 
         function backToAddressStep() {
+            if (donateOnly) { document.getElementById('checkoutStep1').classList.remove('hidden'); document.getElementById('checkoutStep2').classList.add('hidden'); donateTitles(1); return; }
             document.getElementById('checkoutStep1').classList.remove('hidden');
             document.getElementById('checkoutStep2').classList.add('hidden');
             document.getElementById('checkoutModalTitle').innerText = 'Step 1: Shipping Address & Details';
             document.getElementById('checkoutModalSubtitle').innerText = 'Please enter your address for accurate delivery';
+        }
+
+
+        function donateShipFields() {
+            const g = id => document.getElementById(id);
+            return [g('chkStreet') && g('chkStreet').parentElement, g('chkCity') && g('chkCity').parentElement.parentElement,
+                    g('chkDestination') && g('chkDestination').parentElement, g('chkPhone') && g('chkPhone').parentElement.parentElement,
+                    g('chkFullAddress') && g('chkFullAddress').parentElement].filter(Boolean);
+        }
+        function donateTitles(step) {
+            document.getElementById('checkoutModalTitle').innerText = step === 1 ? 'Donate: Your details' : 'Donate: Secure payment';
+            document.getElementById('checkoutModalSubtitle').innerText = step === 1 ? 'No shipping - we only need your name and email' : 'Choose how you would like to pay your donation';
+        }
+        function donateNow() {
+            if (!(homeDonationPending > 0)) {
+                const st = document.getElementById('homeDonationStatus');
+                st.textContent = 'Please choose a donation amount first.'; st.className = 'text-sm font-bold text-red-600 min-h-[1.25rem]';
+                return;
+            }
+            const amount = homeDonationPending;
+            donateStashedCart = cartItems.slice();
+            donateOnly = true;
+            cartItems = [];
+            checkoutDonation = amount;
+            const destSelect = document.getElementById('chkDestination');
+            destSelect.innerHTML = '';
+            (storeState.destinations || []).forEach(d => { const o = document.createElement('option'); o.value = d.name; o.textContent = d.name; destSelect.appendChild(o); });
+            donateShipFields().forEach(el => el.classList.add('hidden'));
+            document.getElementById('checkoutStep1').classList.remove('hidden');
+            document.getElementById('checkoutStep2').classList.add('hidden');
+            donateTitles(1);
+            updateCheckoutTotal();
+            document.getElementById('checkoutModal').classList.remove('hidden');
+        }
+        function endDonateMode() {
+            if (!donateOnly) return;
+            donateOnly = false;
+            cartItems = donateStashedCart || []; donateStashedCart = null;
+            donateShipFields().forEach(el => el.classList.remove('hidden'));
+            ['summaryAddrLabel', 'summaryBreakdownTitle'].forEach(id => { const el = document.getElementById(id); if (el && el.dataset.orig) el.textContent = el.dataset.orig; });
+            try { updateCheckoutTotal(); } catch (e) {}
+            updateCartUI();
+        }
+        function applyDonateModeUI() {
+            const row = id => { const el = document.getElementById(id); return el && el.closest('.flex'); };
+            [row('summaryBasePrice'), row('summaryShippingPrice')].forEach(r => { if (r) r.classList.toggle('hidden', donateOnly); });
+            const sum = document.getElementById('checkoutItemsSummary'); if (sum) sum.classList.toggle('hidden', donateOnly);
+            const rb = document.querySelector('#summaryDonationRow button'); if (rb) rb.classList.toggle('hidden', donateOnly);
+            if (donateOnly) { const box = document.getElementById('donationBox'); if (box) box.classList.add('hidden'); }
+            [['summaryAddrLabel', 'Your details:'], ['summaryBreakdownTitle', 'Your donation']].forEach(([id, txt]) => {
+                const el = document.getElementById(id); if (!el) return;
+                if (!el.dataset.orig) el.dataset.orig = el.textContent;
+                el.textContent = donateOnly ? txt : el.dataset.orig;
+            });
         }
 
         // ---- Donation chosen by the customer in this checkout ----
@@ -3335,6 +3410,7 @@
 
         // the donation that really counts (0 when donations are switched off)
         function donationApplied() {
+            if (donateOnly) return checkoutDonation;
             const d = storeState.donation, h = storeState.homeDonation;
             return ((d && d.enabled) || (h && h.enabled && homeDonationPending > 0)) ? checkoutDonation : 0;
         }
@@ -3446,10 +3522,18 @@
             const dl = document.getElementById('summaryDestLabel'); if (dl && dest) dl.innerText = dest.name;
             document.getElementById('summaryShippingPrice').innerText = shipping.toFixed(2);
             document.getElementById('summaryTotalPrice').innerText = total.toFixed(2);
+            if (donateOnly) {
+                document.getElementById('summaryTotalPrice').innerText = donation.toFixed(2);
+                document.getElementById('summaryBasePrice').innerText = '0.00';
+                document.getElementById('summaryShippingPrice').innerText = '0.00';
+                if (donationRow) donationRow.classList.remove('hidden');
+            }
+            applyDonateModeUI();
         }
 
         function closeCheckout() {
             document.getElementById('checkoutModal').classList.add('hidden');
+            endDonateMode();
         }
 
         let selectedPaymentMethod = 'usdc';
@@ -5366,18 +5450,19 @@
                     createdAt: new Date().toISOString(),
                     handled: false,
                     handledAt: null,
+                    donationOnly: !!donateOnly,
                     customer: {
                         name: document.getElementById('chkName').value.trim(),
                         email: document.getElementById('chkEmail').value.trim(),
-                        street: document.getElementById('chkStreet').value.trim(),
-                        city: document.getElementById('chkCity').value.trim(),
-                        state: destinationAsksState(dest) ? document.getElementById('chkState').value.trim() : '',
-                        zip: document.getElementById('chkZip').value.trim(),
-                        phone: document.getElementById('chkPhone').value.trim(),
-                        fullAddress: document.getElementById('chkFullAddress').value.trim().slice(0, 500),
-                        destination: destName
+                        street: donateOnly ? '' : document.getElementById('chkStreet').value.trim(),
+                        city: donateOnly ? '' : document.getElementById('chkCity').value.trim(),
+                        state: (!donateOnly && destinationAsksState(dest)) ? document.getElementById('chkState').value.trim() : '',
+                        zip: donateOnly ? '' : document.getElementById('chkZip').value.trim(),
+                        phone: donateOnly ? '' : document.getElementById('chkPhone').value.trim(),
+                        fullAddress: donateOnly ? '' : document.getElementById('chkFullAddress').value.trim().slice(0, 500),
+                        destination: donateOnly ? 'Donation only (no shipping)' : destName
                     },
-                    items: cartItems.map(i => Object.assign({ title: i.title, variant: i.variant, size: i.sizeLabel || '', quantity: i.quantity, unitPrice: i.price },
+                    items: (donateOnly ? [] : cartItems).map(i => Object.assign({ title: i.title, variant: i.variant, size: i.sizeLabel || '', quantity: i.quantity, unitPrice: i.price },
                         i.custom ? { custom: true, designId: i.designId, lineKey: i.lineKey, colorId: i.colorId } : {})),
                     totals: {
                         rawSubtotal: round2(totals.rawSubtotal),
@@ -5387,8 +5472,8 @@
                         promoPercent: totals.promoActive ? totals.promoPercent : 0,
                         promoSingle: !!totals.promoSingle,
                         subtotal: round2(totals.finalSubtotal),
-                        shipping: round2(shipping),
-                        shippingNote: shippingNoteText(shipInfo),
+                        shipping: donateOnly ? 0 : round2(shipping),
+                        shippingNote: donateOnly ? '' : shippingNoteText(shipInfo),
                         donation: round2(donationApplied()),
                         // use the exact total the customer saw on screen (it already includes the donation)
                         total: Number(document.getElementById('summaryTotalPrice').innerText) || round2(totals.finalSubtotal + shipping + donationApplied())
@@ -5637,6 +5722,7 @@
                         (pay.sentTo ? '<p class="break-all"><span class="font-bold">Customer was told to send to:</span> <span class="font-mono">' + escapeHtml(pay.sentTo) + '</span></p>' : '') +
                         '<p class="font-bold">' + txLabel + '</p>' + txHtml + ppHtml +
                     '</div>' +
+                    (o.donationOnly ? '<p class="text-xs font-extrabold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2">💝 DONATION ONLY - nothing to ship</p>' : '') +
                     notifyHtml +
                     orderEmailBoxHtml(o) +
                     '<div class="flex flex-wrap gap-2 pt-1">' +
@@ -5664,7 +5750,7 @@
                 alert('Please enter your crypto transaction hash (TxID) to verify your transfer.');
                 return;
             }
-            alert(`Thank you ${name}! Your order of $${total} via ${cryptoType} has been received. TxID: ${txId}. We will verify the transaction on-chain and ship your mugs shortly.`);
+            alert(donateOnly ? `Thank you ${name}! Your donation of $${total} has been received. We will verify the transaction. We truly appreciate your support!` : `Thank you ${name}! Your order of $${total} via ${cryptoType} has been received. TxID: ${txId}. We will verify the transaction on-chain and ship your mugs shortly.`);
             recordOrder({ method: 'USDC', network: selectedOptionText('cryptoTypeSelect'), txId: txId, walletInputId: 'cryptoWalletAddressInput' });
             cartItems = [];
             saveCartState();
@@ -5685,7 +5771,7 @@
                 alert('Please enter your Ethereum transaction hash (TxID) to verify your transfer.');
                 return;
             }
-            alert(`Thank you ${name}! Your order of $${total} via Ethereum (ETH) has been received. TxID: ${txId}. We will verify the transaction on-chain and ship your mugs shortly.`);
+            alert(donateOnly ? `Thank you ${name}! Your donation of $${total} has been received. We will verify the transaction. We truly appreciate your support!` : `Thank you ${name}! Your order of $${total} via Ethereum (ETH) has been received. TxID: ${txId}. We will verify the transaction on-chain and ship your mugs shortly.`);
             recordOrder({ method: 'Ethereum (ETH)', network: '', txId: txId, walletInputId: 'ethWalletAddressInput' });
             cartItems = [];
             saveCartState();
@@ -5707,7 +5793,7 @@
                 alert('Please enter your USDT transaction hash (TxID) to verify your transfer.');
                 return;
             }
-            alert(`Thank you ${name}! Your order of $${total} via USDT (${usdtType}) has been received. TxID: ${txId}. We will verify the transaction on-chain and ship your mugs shortly.`);
+            alert(donateOnly ? `Thank you ${name}! Your donation of $${total} has been received. We will verify the transaction. We truly appreciate your support!` : `Thank you ${name}! Your order of $${total} via USDT (${usdtType}) has been received. TxID: ${txId}. We will verify the transaction on-chain and ship your mugs shortly.`);
             recordOrder({ method: 'USDT', network: selectedOptionText('usdtTypeSelect'), txId: txId, walletInputId: 'usdtWalletAddressInput' });
             cartItems = [];
             saveCartState();
@@ -5728,7 +5814,7 @@
                 alert('Please enter your Bitcoin transaction hash (TxID) to verify your transfer.');
                 return;
             }
-            alert(`Thank you ${name}! Your order of $${total} via Bitcoin (BTC) has been received. TxID: ${txId}. We will verify the transaction on the blockchain and ship your mugs shortly.`);
+            alert(donateOnly ? `Thank you ${name}! Your donation of $${total} has been received. We will verify the transaction. We truly appreciate your support!` : `Thank you ${name}! Your order of $${total} via Bitcoin (BTC) has been received. TxID: ${txId}. We will verify the transaction on the blockchain and ship your mugs shortly.`);
             recordOrder({ method: 'Bitcoin (BTC)', network: '', txId: txId, walletInputId: 'btcWalletAddressInput' });
             cartItems = [];
             saveCartState();
@@ -5796,9 +5882,10 @@
                     }
                     return actions.order.create({
                         purchase_units: [{
-                            description: 'IsraelAnthemCup order',
+                            description: donateOnly ? 'IsraelAnthemCup donation' : 'IsraelAnthemCup order',
                             amount: { currency_code: 'USD', value: total.toFixed(2) }
-                        }]
+                        }],
+                        application_context: donateOnly ? { shipping_preference: 'NO_SHIPPING' } : undefined
                     });
                 },
                 onApprove: (data, actions) => actions.order.capture().then(details => completePayPalOrder(details)),
@@ -5838,9 +5925,9 @@
             const name = document.getElementById('chkName').value.trim();
             const total = document.getElementById('summaryTotalPrice').innerText;
             if (status === 'COMPLETED') {
-                alert(`Thank you ${name}! Your PayPal payment of $${total} was received. We will ship your order shortly.`);
+                alert(donateOnly ? `Thank you ${name}! Your donation of $${total} was received. We truly appreciate your support!` : `Thank you ${name}! Your PayPal payment of $${total} was received. We will ship your order shortly.`);
             } else {
-                alert(`Thank you ${name}! Your PayPal payment of $${total} is pending confirmation from PayPal. We will process your order once it clears.`);
+                alert(donateOnly ? `Thank you ${name}! Your donation of $${total} is pending confirmation from PayPal.` : `Thank you ${name}! Your PayPal payment of $${total} is pending confirmation from PayPal. We will process your order once it clears.`);
             }
             cartItems = [];
             saveCartState();
