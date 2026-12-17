@@ -206,6 +206,20 @@
         </div>
     </section>
 
+    <!-- Donation block (home page, right below the reviews) -->
+    <section id="homeDonationSection" class="hidden px-4 py-8">
+        <div class="max-w-2xl mx-auto p-4 sm:p-5 rounded-3xl border-2 border-rose-200 bg-rose-50/60 text-center space-y-2.5">
+            <h3 id="homeDonationTitle" class="text-lg sm:text-xl font-extrabold text-gray-900"></h3>
+            <p id="homeDonationText" class="text-xs sm:text-sm text-gray-600"></p>
+            <div class="flex flex-wrap items-center justify-center gap-2">
+                <div id="homeDonationQuick" class="contents"></div>
+                <input type="number" id="homeDonationAmount" min="0" step="0.01" inputmode="decimal" placeholder="Other amount" oninput="setHomeDonation(this.value)" class="w-32 px-3 py-2 rounded-xl border border-gray-300 text-sm font-bold bg-white">
+            </div>
+            <button type="button" onclick="donateNow()" class="px-8 py-3 rounded-2xl text-base font-extrabold text-white bg-rose-600 hover:bg-rose-700 shadow-lg shadow-rose-600/25 transition-all">💝 Donate now</button>
+            <p id="homeDonationStatus" class="text-xs sm:text-sm font-bold min-h-[1rem]"></p>
+        </div>
+    </section>
+
     <!-- FAQ Section -->
     <section id="faq" class="py-20 bg-gray-50">
         <div class="max-w-3xl mx-auto px-6">
@@ -278,20 +292,6 @@
             </div>
         </div>
     </div>
-
-    <!-- Donation block (home page, below all products) -->
-    <section id="homeDonationSection" class="hidden px-4 py-12">
-        <div class="max-w-3xl mx-auto p-6 sm:p-8 rounded-3xl border-2 border-rose-200 bg-rose-50/60 text-center space-y-4">
-            <h3 id="homeDonationTitle" class="text-xl sm:text-2xl font-extrabold text-gray-900"></h3>
-            <p id="homeDonationText" class="text-sm text-gray-600"></p>
-            <div id="homeDonationQuick" class="flex flex-wrap justify-center gap-2"></div>
-            <div class="flex flex-wrap items-center justify-center gap-3">
-                <input type="number" id="homeDonationAmount" min="0" step="0.01" inputmode="decimal" placeholder="Other amount" oninput="setHomeDonation(this.value)" class="w-40 px-3 py-2.5 rounded-xl border border-gray-300 text-sm font-bold bg-white">
-            </div>
-            <p id="homeDonationStatus" class="text-sm font-bold min-h-[1.25rem]"></p>
-            <button type="button" onclick="donateNow()" class="px-8 py-3.5 rounded-2xl text-base font-extrabold text-white bg-rose-600 hover:bg-rose-700 shadow-xl shadow-rose-600/25 transition-all">💝 Donate now</button>
-        </div>
-    </section>
 
     <!-- Footer -->
     <footer class="bg-gray-900 text-white py-12 border-t border-gray-800">
@@ -1498,6 +1498,65 @@
         const SUPABASE_URL = 'https://umfqcxzfdoumxvbfuvkw.supabase.co';
         const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVtZnFjeHpmZG91bXh2YmZ1dmt3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE1MTIzODksImV4cCI6MjEwNzA4ODM4OX0.iGzlpo8JL8VaInXuu-GXfdzQlMqrwmq-f5GIsyl13SU';
         const SERVER_MODE = !!(SUPABASE_URL && SUPABASE_ANON_KEY);
+        // 7 extra questions that are added once to every store (the owner can edit or delete them in Admin > FAQ)
+        const NEW_FAQ_V1 = [
+            { q: 'Which payment methods do you accept?', a: 'You can pay with PayPal, which also lets you use a credit or debit card without a PayPal account. We also accept cryptocurrency (the coins that are shown at checkout). PayPal payments are confirmed right away. Crypto payments are confirmed by us after we verify your transfer, so please paste your transaction ID (TxID) when you place the order.' },
+            { q: 'Which mug sizes are available?', a: 'Most colors come in 11 oz and 15 oz. The 15 oz size costs a little more, and the exact price is shown before you add the mug to your cart. If a size is greyed out for a color, that size is not available in that color, so please choose another size or color.' },
+            { q: 'Which picture formats can I upload?', a: 'You can upload common picture formats such as JPG, PNG, WEBP, GIF and HEIC (the format used by iPhones). You can add several pictures to one mug. Sharp, large pictures give the best print, and we keep your original file so the quality is not reduced.' },
+            { q: 'Can I order several mugs, each with a different design?', a: 'Yes. Each design mug you add to the cart keeps its own pictures, color and size, so you can order as many different mugs as you like in one order. Use the quantity buttons when you want several copies of the same design.' },
+            { q: 'Which countries do you ship to, and how much is shipping?', a: 'The countries we ship to and the shipping price for each one are shown at checkout, right after you choose your destination, so you always see the full price before you pay. If your country is not on the list, send us an email and we will check if we can ship there.' },
+            { q: 'Can I change or cancel my order after I paid?', a: 'Every mug is made to order, so please contact us as soon as possible with your order number. If we have not started printing yet, we will gladly update or cancel the order. Once a mug has been printed it cannot be changed or cancelled.' },
+            { q: 'How will I know that my order was received?', a: 'After you pay, you receive an email that says your order has been received, with your order number and a summary of what you ordered. If you do not see it within a few minutes, please check your spam folder, and contact us if it is not there.' }
+        ];
+
+        // Real reviews copied from the shop owner's earlier sales (added once; the owner can edit or delete them in Admin > Reviews)
+        const IMPORTED_REVIEWS_V1 = [
+            { text: 'Excellent Hatikva Mug!!! Packed Securely and Quickly Shipped.', author: '— Robert · Jun 29, 2024', rating: 5, photos: [], reply: "thank you very much Robert. I'm glad you are happy with the item and the delivery." }
+        ];
+        const IMPORTED_REVIEWS_V2 = [
+            { text: 'perfect thank you as we imagined!', author: '— Nathalie · Jul 2, 2024', rating: 5, photos: ['reviews/anthem-mug.jpg'] },
+            { text: 'Perfect ! thank you very much this item is better than we imagined: the right size; neither too big nor too small', author: '— Nathalie · Jul 2, 2024', rating: 5, photos: ['reviews/anthem-mug.jpg'] },
+            { text: 'showing solidarity with Israel is important - bring them home NOW', author: '— Christoph · Jun 26, 2024', rating: 5, photos: [] },
+            { text: 'What a unique mug! Love it! Week made and the color really pops! Prayer for Israel!', author: '— Laura · Apr 28, 2024', rating: 5, photos: ['reviews/anthem-mug.jpg'] },
+            { text: 'Very satisfied, very nice workmanship!', author: '— Deborah · Apr 11, 2024', rating: 5, photos: ['reviews/deborah.jpg'] },
+            { text: 'Items from this shop are always as pictured and such good quality.', author: '— Juliana · Mar 29, 2024', rating: 5, photos: [] },
+            { text: 'Great customer care. Great quality!!', author: '— Etsy buyer · Mar 1, 2024', rating: 5, photos: ['reviews/anthem-mug.jpg'] },
+            { text: 'Excellent quality and absolutely beautiful. I will be buying more very soon 💙', author: '— Juliana · Feb 4, 2024', rating: 5, photos: ['reviews/anthem-mug.jpg'] },
+            { text: 'Love it! Great shop will I will be back for more items', author: '— Jason · Feb 4, 2024', rating: 5, photos: ['reviews/anthem-mug.jpg'] },
+            { text: 'So happy with my purchase, Highly recommended', author: '— Jason · Feb 4, 2024', rating: 5, photos: ['reviews/anthem-mug.jpg'] },
+            { text: 'Beautiful coffee cups that capture my love for Israel', author: '— Eitan · Feb 4, 2024', rating: 5, photos: ['reviews/anthem-mug.jpg'] },
+            { text: 'Great selection wonderful customer service a great way to support Israel!!!', author: '— Erica · Feb 1, 2024', rating: 5, photos: ['reviews/anthem-mug.jpg'] },
+            { text: 'I am super happy to buy in this shopping. The salesman are very kind and help me to find the things I was looking for. He prompt answered all my messages. And the products he sales is high quality and the delivery was faster than I expected.if I can give more than five star, I would . Excellent!', author: '— Rute · Jan 27, 2024', rating: 5, photos: ['reviews/rute.jpg'] },
+            { text: 'SUPER', author: '— Victor · Jan 24, 2024', rating: 5, photos: ['reviews/anthem-mug.jpg'] },
+            { text: 'Great customer service and beautiful cup, my father loves it :)', author: '— Sarah · Jan 15, 2024', rating: 5, photos: ['reviews/anthem-mug.jpg'] },
+            { text: 'The item quality was fantastic. The writing was clear. The mug marched the description and met my expectations. I would highly recommend purchasing this mug to show support for Israel.', author: '— Robert · Jan 5, 2024', rating: 5, photos: ['reviews/robert.jpg'] }
+        ];
+        const IMPORTED_REVIEWS_V3 = [
+            { text: 'Thank you so much for', author: '— Tracee · May 12, 2024', rating: 5, photos: ['reviews/anthem-mug.jpg'] }
+        ];
+        function ensureImportedReviews(st) {
+            if (!Array.isArray(st.reviews)) return;
+            const has = t => st.reviews.some(x => x && String(x.text || '').trim() === t);
+            if (!(Number(st.reviewsImportVersion) >= 1)) {
+                IMPORTED_REVIEWS_V1.forEach(r => { if (!has(r.text)) st.reviews.unshift(Object.assign({}, r)); });
+                st.reviewsImportVersion = 1;
+            }
+            if (!(Number(st.reviewsImportVersion) >= 2)) {
+                let at = 0;
+                st.reviews.forEach((x, i) => { if (x && IMPORTED_REVIEWS_V1.some(r => r.text === String(x.text || '').trim())) at = i + 1; });
+                const add = IMPORTED_REVIEWS_V2.filter(r => !has(r.text)).map(r => Object.assign({}, r));
+                st.reviews.splice(at, 0, ...add);
+                st.reviewsImportVersion = 2;
+            }
+            if (!(Number(st.reviewsImportVersion) >= 3)) {
+                let at = 0;
+                st.reviews.forEach((x, i) => { if (x && IMPORTED_REVIEWS_V2.some(r => r.text === String(x.text || '').trim())) at = i + 1; });
+                const add = IMPORTED_REVIEWS_V3.filter(r => !has(r.text)).map(r => Object.assign({}, r));
+                st.reviews.splice(at, 0, ...add);
+                st.reviewsImportVersion = 3;
+            }
+        }
+
         const DEFAULT_FAQ = [
             { q: 'How long does delivery take?', a: 'Every mug is printed to order. Printing and packing usually take 2-5 business days, and then the mug is shipped to your address. Delivery time depends on your country, and the shipping options and costs are shown at checkout. You will receive an email confirmation after your order.' },
             { q: 'What is the print quality like?', a: 'Designs are printed with a high-quality sublimation process on ceramic mugs, so the colors are vivid and the print does not peel or fade with normal use. To make it last, we recommend gentle washing and avoiding abrasive scrubbing. For the sharpest result, upload a high-resolution picture in Create Your Own Design.' },
@@ -1526,12 +1585,13 @@
             cambridgeblue: { '11': ['front', 'right', 'left'], '15': ['front', 'right', 'left'] },
             blue: { '11': ['front', 'right', 'left'], '15': ['front', 'right', 'left'] },
             pink: { '11': ['front', 'right', 'left'], '15': ['front', 'right', 'left'] },
-            white: { '11': ['right@studio', 'left@desk'], '15': ['right@studio', 'left@desk'] }
+            white: { '11': ['front@plainfront', 'left@plainleft', 'right@plainright'], '15': [] }
         };
         // the white mug uses two product photos; their own calibration (% of the photo)
         const DESIGN_CATALOG_CAL_WHITE = {
-            studio: { cx: 40.9, r: 24.1, center: 81.4, topC: 25.8, topS: 20.4, botC: 85, botS: 76.9 },
-            desk: { cx: 41.7, r: 14.4, center: 18.5, topC: 49.5, topS: 47.3, botC: 85.6, botS: 83.5 }
+            plainfront: { cx: 50, r: 24.5, center: 50, topC: 25.5, topS: 20.5, botC: 85.5, botS: 77 },
+            plainleft: { cx: 58.5, r: 24, center: 18.5, topC: 25.5, topS: 20.5, botC: 85.5, botS: 76.5 },
+            plainright: { cx: 41.3, r: 24.2, center: 81.4, topC: 25.5, topS: 20.5, botC: 85.5, botS: 76.5 }
         };
         // calibration of the photos (% of the photo). The 15 oz mug is taller, so its printed area ends higher up.
         const DESIGN_CATALOG_CAL = {
@@ -1697,6 +1757,7 @@
             if (!st.reviews || st.reviews.length === 0) st.reviews = getBaseState().reviews;
             st.reviews = st.reviews.map(normReview);
             ensureFaq(st);
+            ensureImportedReviews(st);
             ensureExtraProducts(st);
             ensureShowcase(st);
             ensureDonation(st);
@@ -1727,6 +1788,7 @@
             if (!base.reviews || base.reviews.length === 0) base.reviews = defaultState.reviews;
             base.reviews = base.reviews.map(normReview);
             ensureFaq(base);
+            ensureImportedReviews(base);
             ensureExtraProducts(base);
             ensureShowcase(base);
             ensureDonation(base);
@@ -1757,6 +1819,7 @@
             }
             parsed.reviews = parsed.reviews.map(normReview);
             ensureFaq(parsed);
+            ensureImportedReviews(parsed);
             ensureExtraProducts(parsed);
             ensureShowcase(parsed);
             ensureDonation(parsed);
@@ -1892,7 +1955,7 @@
                     });
                 }
                 if (typeof designerEnabled === 'function' && designerEnabled()) {
-                    cards.push({ cat: 'mugs', name: 'Custom Design Mug', desc: 'Upload your pictures and design your own mug', img: 'mugs/white-11-studio.jpg', price: 'From ' + shopMoney(designerPrice('11')), act: 'openDesigner()' });
+                    cards.push({ cat: 'mugs', name: 'Custom Design Mug', desc: 'Upload your pictures and design your own mug', img: 'mugs/white-11-plainright.jpg', price: 'From ' + shopMoney(designerPrice('11')), act: 'openDesigner()' });
                 }
             } catch (e) { /* the shop works without the mug cards */ }
             return cards;
@@ -2520,10 +2583,10 @@
             const txt = document.getElementById('homeDonationText');
             txt.textContent = d.text; txt.classList.toggle('hidden', !d.text);
             const q = document.getElementById('homeDonationQuick');
-            q.innerHTML = d.amounts.map(a => '<button type="button" onclick="chooseHomeDonation(' + a + ')" data-amount="' + a + '" class="px-5 py-2.5 rounded-xl border-2 text-sm font-bold transition-all">$' + Number(a).toFixed(a % 1 === 0 ? 0 : 2) + '</button>').join('');
+            q.innerHTML = d.amounts.map(a => '<button type="button" onclick="chooseHomeDonation(' + a + ')" data-amount="' + a + '" class="px-4 py-2 rounded-xl border-2 text-sm font-bold transition-all">$' + Number(a).toFixed(a % 1 === 0 ? 0 : 2) + '</button>').join('');
             q.querySelectorAll('button').forEach(b => {
                 const on = homeDonationPending > 0 && Math.abs(Number(b.dataset.amount) - homeDonationPending) < 0.005;
-                b.className = 'px-5 py-2.5 rounded-xl border-2 text-sm font-bold transition-all ' + (on ? 'bg-rose-600 text-white border-rose-600' : 'bg-white text-rose-800 border-rose-200 hover:bg-rose-100');
+                b.className = 'px-4 py-2 rounded-xl border-2 text-sm font-bold transition-all ' + (on ? 'bg-rose-600 text-white border-rose-600' : 'bg-white text-rose-800 border-rose-200 hover:bg-rose-100');
             });
             const st = document.getElementById('homeDonationStatus');
             if (homeDonationPending > 0) {
@@ -2596,7 +2659,7 @@
         }
         function catalogColor(c) { return { id: c.id, name: c.name, swatch: c.swatch, views: { '11': catalogViews(c.id, '11'), '15': catalogViews(c.id, '15') } }; }
         function defaultDesigner() {
-            return { enabled: true, price: 29.99, extra15: 3.8, catalogVersion: 7, colors: DESIGN_COLOR_CATALOG.map(catalogColor) };
+            return { enabled: true, price: 29.99, extra15: 3.8, catalogVersion: 9, colors: DESIGN_COLOR_CATALOG.map(catalogColor) };
         }
         // Adds the catalog colors / photos to settings saved by an older version (only photos that are empty or the old built-in samples are replaced)
         function mergeDesignCatalog(colors) {
@@ -2609,7 +2672,7 @@
                     const cur = have.views[sz] || [];
                     const mine = v => !v.image || String(v.image).indexOf('builtin:') === 0 || String(v.image).indexOf('mugs/') === 0;
                     const fresh = catalogViews(cc.id, sz);
-                    if (!cur.every(mine)) return;   // the admin added their own photos here: leave them
+                    if (!cur.every(mine) && cc.id !== 'white') return;   // the admin added their own photos here: leave them (the white mug photos are reset once)
                     // keep the admin's own fine-tuning of a photo that is still in the catalog
                     have.views[sz] = fresh.map(f => cur.find(v => v.image === f.image) || f);
                 });
@@ -2651,8 +2714,8 @@
                 enabled: d.enabled !== false,
                 price: (typeof d.price === 'number' && d.price > 0) ? Math.round(d.price * 100) / 100 : 29.99,
                 extra15: ver < 5 && !(d.extra15 > 0) ? 3.8 : ((typeof d.extra15 === 'number' && d.extra15 >= 0) ? Math.round(d.extra15 * 100) / 100 : 0),   // 15 oz costs $3.80 more (set once; change it in Admin > Custom Design)
-                catalogVersion: 7,
-                colors: ver < 7 ? mergeDesignCatalog(colors) : colors
+                catalogVersion: 9,
+                colors: ver < 9 ? mergeDesignCatalog(colors) : colors
             };
             return st;
         }
@@ -3954,13 +4017,13 @@
         }
         // views (mug photos) of a color for a size; the 15 oz size falls back to the 11 oz photos
         function designerViews(color, size) {
-            const own = (color.views && color.views[size]) || [];
-            const list = (own.length > 0 || size === '11') ? own : ((color.views && color.views['11']) || []);
-            return list.filter(v => v && v.image);
+            const own = (color && color.views && color.views[size]) || [];
+            return own.filter(v => v && v.image);   // a size exists for a color only when that color has photos for it
         }
+        function designerSizeAvailable(color, size) { return !!color && designerViews(color, size).length > 0; }
         function designerUsableColors() {
             const d = designerSettings();
-            return (d && d.colors) ? d.colors.filter(c => designerViews(c, '11').length > 0) : [];
+            return (d && d.colors) ? d.colors.filter(c => designerViews(c, '11').length > 0 || designerViews(c, '15').length > 0) : [];
         }
         function designerEnabled() {
             return !!(SERVER_MODE && storeState.designer && storeState.designer.enabled && designerUsableColors().length > 0);
@@ -4682,7 +4745,10 @@
         function renderDesignerOptions() {
             const cols = designerUsableColors();
             const col = designerColor();
-            const sizeHtml = ['11', '15'].map(sz => `<button type="button" onclick="designerSetSize('${sz}')" class="px-5 py-3 rounded-2xl border-2 ${sz === designSize ? 'border-indigo-600 bg-indigo-50/50 text-indigo-900 shadow-sm' : 'border-gray-200 bg-white text-gray-700'} font-bold text-sm transition-all">${sz} oz${sz === '15' && Number(designerSettings().extra15) > 0 ? ' (+$' + Number(designerSettings().extra15).toFixed(2) + ')' : ''}</button>`).join('');
+            if (col && !designerSizeAvailable(col, designSize)) designSize = designerSizeAvailable(col, '11') ? '11' : '15';   // this color has no photos for the chosen size
+            const sizeHtml = ['11', '15'].map(sz => !designerSizeAvailable(col, sz)
+                ? `<button type="button" disabled title="Not available for this color" class="px-5 py-3 rounded-2xl border-2 border-gray-100 bg-gray-50 text-gray-300 font-bold text-sm cursor-not-allowed line-through">${sz} oz</button>`
+                : `<button type="button" onclick="designerSetSize('${sz}')" class="px-5 py-3 rounded-2xl border-2 ${sz === designSize ? 'border-indigo-600 bg-indigo-50/50 text-indigo-900 shadow-sm' : 'border-gray-200 bg-white text-gray-700'} font-bold text-sm transition-all">${sz} oz${sz === '15' && Number(designerSettings().extra15) > 0 ? ' (+$' + Number(designerSettings().extra15).toFixed(2) + ')' : ''}</button>`).join('');
             const colorHtml = cols.map(c => `<button type="button" onclick="designerSetColor('${escapeHtml(c.id)}')" title="${escapeHtml(c.name)}" class="px-4 py-2.5 rounded-2xl border-2 ${(col && c.id === col.id) ? 'border-indigo-600 bg-indigo-50/50 shadow-sm' : 'border-gray-200 bg-white'} font-bold text-sm flex items-center gap-2 transition-all"><span class="w-4 h-4 rounded-full border border-gray-300" style="background:${escapeHtml(c.swatch)}"></span>${escapeHtml(c.name)}</button>`).join('');
             ['designSizeBtns', 'previewSizeBtns'].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = sizeHtml; });
             ['designColorBtns', 'previewColorBtns'].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = colorHtml; });
@@ -4697,8 +4763,8 @@
             const total = designerPrice(designSize);
             ['designAddPrice', 'previewAddPrice'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = '$' + (total * designQty).toFixed(2); });
         }
-        function designerSetSize(sz) { designSize = sz === '15' ? '15' : '11'; designViewIdx = 0; renderDesignerOptions(); if (!document.getElementById('designPreviewModal').classList.contains('hidden')) renderDesignPreview(); }
-        function designerSetColor(id) { designColorId = id; designViewIdx = 0; renderDesignerOptions(); if (!document.getElementById('designPreviewModal').classList.contains('hidden')) renderDesignPreview(); }
+        function designerSetSize(sz) { sz = sz === '15' ? '15' : '11'; if (!designerSizeAvailable(designerColor(), sz)) return; designSize = sz; designViewIdx = 0; renderDesignerOptions(); if (!document.getElementById('designPreviewModal').classList.contains('hidden')) renderDesignPreview(); }
+        function designerSetColor(id) { designColorId = id; designViewIdx = 0; { const c0 = designerColor(); if (c0 && !designerSizeAvailable(c0, designSize)) designSize = designerSizeAvailable(c0, '11') ? '11' : '15'; } renderDesignerOptions(); if (!document.getElementById('designPreviewModal').classList.contains('hidden')) renderDesignPreview(); }
         function designerChangeQty(d) { designQty = Math.min(99, Math.max(1, designQty + d)); renderDesignerOptions(); }
 
         // ---------- preview ----------
@@ -7702,6 +7768,7 @@
                     <div class="space-y-2">
                         <textarea class="review-text-input w-full px-3 py-2 rounded-xl border border-gray-300 text-xs bg-white h-16">${escapeHtml(rev.text)}</textarea>
                         <input type="text" value="${escapeHtml(rev.author)}" class="review-author-input w-full px-3 py-2 rounded-xl border border-gray-300 text-xs bg-white font-bold">
+                        <input type="text" value="${escapeHtml(rev.reply || '')}" placeholder="Your reply to this review (optional)" class="review-reply-input w-full px-3 py-2 rounded-xl border border-gray-300 text-xs bg-white">
                         <div class="flex items-center gap-2 text-xs font-bold text-gray-600">Stars:
                             <select class="review-rating-input px-2 py-1 rounded-lg border border-gray-300 bg-white">${[5,4,3,2,1].map(n => `<option value="${n}"${n === rev.rating ? ' selected' : ''}>${n}</option>`).join('')}</select>
                         </div>
@@ -7722,6 +7789,7 @@
                 r.text = card.querySelector('.review-text-input').value;
                 r.author = card.querySelector('.review-author-input').value;
                 r.rating = parseInt(card.querySelector('.review-rating-input').value, 10) || 5;
+                const rp = card.querySelector('.review-reply-input'); if (rp) r.reply = rp.value;
             });
         }
 
@@ -7783,7 +7851,7 @@
         function saveAllReviews() {
             syncAdminReviewTexts();
             const kept = storeState.reviews.filter(r => r.text.trim() && r.author.trim());
-            if (kept.length > 0) storeState.reviews = kept.map(r => ({ text: r.text.trim(), author: r.author.trim(), rating: r.rating, photos: r.photos || [] }));
+            if (kept.length > 0) storeState.reviews = kept.map(r => ({ text: r.text.trim(), author: r.author.trim(), rating: r.rating, photos: r.photos || [], reply: (r.reply || '').trim() }));
             saveStoreState(storeState);
             renderAdminReviewsList();
             renderReviews();
@@ -7802,7 +7870,8 @@
             return {
                 text: String(r.text || ''), author: String(r.author || ''),
                 rating: rating >= 1 && rating <= 5 ? rating : 5,
-                photos: (Array.isArray(r.photos) ? r.photos : []).map(String).filter(u => /^https?:\/\//i.test(u)).slice(0, 6)
+                photos: (Array.isArray(r.photos) ? r.photos : []).map(String).filter(u => /^(https?:\/\/|reviews\/)/i.test(u)).slice(0, 6),
+                reply: String(r.reply || '').slice(0, 600)
             };
         }
 
@@ -7821,6 +7890,7 @@
                     <div class="space-y-4">
                         <div class="flex items-center gap-2"><div class="text-amber-400 text-lg">${starsText(rev.rating)}</div><span class="text-xs font-bold text-gray-500">Rated ${rev.rating} / 5</span></div>
                         <p class="text-gray-700 text-sm italic">"${escapeHtml(rev.text)}"</p>
+                        ${rev.reply ? `<div class="text-xs text-gray-600 bg-white border border-gray-200 rounded-xl px-3 py-2"><span class="font-bold text-gray-800">Reply from the shop:</span> ${escapeHtml(rev.reply)}</div>` : ''}
                         ${photos}
                     </div>
                     <p class="text-xs font-bold text-gray-900 pt-2 border-t border-gray-200/60">${escapeHtml(rev.author)}</p>
@@ -8000,6 +8070,10 @@
         function ensureFaq(st) {
             if (!Array.isArray(st.faq)) st.faq = JSON.parse(JSON.stringify(DEFAULT_FAQ));
             st.faq = st.faq.map(x => ({ q: String((x && x.q) || ''), a: String((x && x.a) || '') })).filter(x => x.q.trim());
+            if (!(Number(st.faqVersion) >= 1)) {
+                NEW_FAQ_V1.forEach(n => { if (!st.faq.some(x => x.q.trim().toLowerCase() === n.q.toLowerCase())) st.faq.push({ q: n.q, a: n.a }); });
+                st.faqVersion = 1;
+            }
         }
         function renderFaq() {
             const box = document.getElementById('faqList');
