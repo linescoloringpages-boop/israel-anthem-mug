@@ -1803,7 +1803,7 @@
 
         function getStoreState() {
             if (SERVER_MODE) {
-                if (!serverState) serverState = normalizeState(Object.assign(JSON.parse(JSON.stringify(getBaseState())), serverSettingsRaw || {}));
+                if (!serverState) { const _b = JSON.parse(JSON.stringify(getBaseState())); delete _b.faqVersion; delete _b.reviewsImportVersion; serverState = normalizeState(Object.assign(_b, serverSettingsRaw || {})); }   // the one-time FAQ / review imports must run on the SAVED settings too
                 return serverState;
             }
             const saved = localStorage.getItem('anthem_store_state_v2');
